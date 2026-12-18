@@ -147,6 +147,11 @@ def main():
           f"{d['per_node']} per node; {len(d['kpis'])} KPIs, {len(d['alarms'])} alarms, "
           f"{len(d['changes'])} change types, {len(d['telemetry'])} telemetry series")
     print(f"taxonomy: {len(ids)} incidents, {len(set(ids))} unique; cards: {len(have)}")
+    if not errors:  # the cascade checks need parseable cards
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import cascade_map
+        for a, key, missing in cascade_map.asymmetries(cascade_map.load()):
+            errors.append(f"{a}.md: `{key}` misses reverse links {missing} (run tools/cascade_map.py --fix)")
     for w in warnings[:10]:
         print("warning:", w)
     if len(warnings) > 10:

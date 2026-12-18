@@ -17,8 +17,8 @@ signature:
   - {name: AMF_OVERLOAD, expect: present}
   - {name: UECNTX.ConnEstabSucc, expect: drop}
 causes: [RNX-028]
-effects: [SVC-001, SVC-003, SIG-001]
-confused_with: [RNX-019, RNX-028, SIG-001]
+effects: [SVC-001, SVC-003, SIG-001, RNX-015]
+confused_with: [RNX-019, RNX-028, SIG-001, RNX-015]
 checks: [CHK-SITE-COMMON-MODE]
 ---
 
