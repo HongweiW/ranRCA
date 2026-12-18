@@ -72,3 +72,11 @@ Same front matter fields `id`, `name`, `inputs` (data items), `used_by` (inciden
 - Every id in `confused_with` must have a card, and the look-alike row should appear in **both** cards.
 - Keep the `signature` honest. The shortlist tool uses it; a missing signature item means the card may never be
   shortlisted.
+
+### Cause links are causal only (added at M1.5)
+- `causes` / `effects` hold only real causal links: the cause makes the effect happen. "Looks like", "seen as" or
+  "apparent" relations go in `confused_with`, never in `effects`.
+- A recovery blocker (CMP-005, the orchestrator) is not a cause of the failure it fails to repair.
+- The front matter must be symmetric (A lists B in `effects` ⇔ B lists A in `causes`; `confused_with` both ways).
+  `tools/cascade_map.py --fix` adds missing reverse ids; review each added id, it may reveal a link that is not causal.
+- 2-cycles only where both directions are real (TRN-006 router CPU ↔ TRN-008 routing flap); timing decides the root.
