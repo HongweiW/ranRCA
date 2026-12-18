@@ -114,6 +114,13 @@ def cards(d, ids):
                           or re.match(r"^[A-Z][A-Z0-9]+(_[A-Z0-9]+)+$", tok))
             if looks_dict and not known_name(tok, d):
                 errors.append(f"{p.name}: unknown dictionary name `{tok}`")
+        for chk in set(re.findall(r"\b(CHK-[A-Z0-9-]+[A-Z0-9])\b", text)) | set(fm.get("checks") or []):
+            if not (K / "cards" / "checks" / f"{chk}.md").exists():
+                errors.append(f"{p.name}: references unknown check {chk}")
+        for key in ("causes", "effects", "confused_with"):
+            for ref in fm.get(key) or []:
+                if ref not in ids:
+                    errors.append(f"{p.name}: {key}: unknown incident {ref}")
         for ref in set(re.findall(r"\b((?:RAN|SVC|PWR|ENV|TRN|CMP|SIG|CORE|RNX)-\d{3})\b", text)):
             if ref not in ids:
                 errors.append(f"{p.name}: references unknown incident {ref}")

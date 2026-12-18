@@ -64,3 +64,11 @@ checks: [CHK-IOT-SHAPE]           # shared check cards this card relies on
 
 Same front matter fields `id`, `name`, `inputs` (data items), `used_by` (incident ids). Body sections: **Question**
 (what it decides), **Method** (steps), **Reading the result** (result -> meaning), **Pitfalls**.
+
+## Style rules added after the pilot (eval/pilot/FINDINGS.md)
+
+- A boundary with a neighbouring incident is always a **test with data names**, never "can be". Example: "RAN-014 only
+  if `SW_UPGRADE_FAILED`, a rollback, or every cell of the DU degraded".
+- Every id in `confused_with` must have a card, and the look-alike row should appear in **both** cards.
+- Keep the `signature` honest. The shortlist tool uses it; a missing signature item means the card may never be
+  shortlisted.

@@ -1,0 +1,2148 @@
+[
+ {
+  "scenario": "S1",
+  "mode": "structured",
+  "run": 0,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-005"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9569,
+  "completion_tokens": 2102,
+  "seconds": 12.9,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "data": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other groups 0.2-0.6 dB (baseline < 1 dB)",
+     "data": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other groups 0.2-0.6 dB (baseline < 1 dB)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "data": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "data": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rx_branch_spread 0.8 dB (normal)",
+     "data": "rx_branch_spread 0.8 dB (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "data": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "data": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "data": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "data": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "Alarm RX_HIGH_RTWP raised at 09:40",
+     "data": "Alarm RX_HIGH_RTWP raised at 09:40",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-016",
+     "item": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "data": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-005",
+     "item": "Alarm RX_HIGH_RTWP raised at 09:40",
+     "data": "Alarm RX_HIGH_RTWP raised at 09:40",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-012",
+     "item": "Neighbour S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1)",
+     "data": "Neighbour S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1)",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) constant",
+      "VS.UL.IoTPrbGroup groups 6 and 7 heavily raised",
+      "iot_narrowband_index 17.3 dB",
+      "VS.UL.NoiseFloor normal",
+      "rx_branch_spread 0.8 dB (equal across branches)",
+      "iot_symbol_slope 0.3 dB (no slope)",
+      "VS.UL.IoTLoadCorr 0.08 (low, not load-driven)",
+      "UL KPI degradation (ul_bler_initial, ul_mcs_mean, ul_ue_thp)",
+      "rrc_fail_noreply_share increase",
+      "External source suspected by onset pattern and neighbour status"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "Intermodulation product from co\u2011located transmitter",
+     "confidence": 0.68,
+     "evidence": [
+      "VS.UL.IoTLoadCorr low (0.08) suggests not load\u2011driven",
+      "IoT constant, not tracking DL load",
+      "UL KPI degradation matches interference impact",
+      "RX_HIGH_RTWP alarm present",
+      "Neighbour S12-n78-A shows slight IoT rise, possibly intermodulation"
+     ]
+    },
+    {
+     "incident": "RNX-005",
+     "probable_cause": "Remote interference / ducting",
+     "confidence": 0.45,
+     "evidence": [
+      "Alarm RX_HIGH_RTWP raised",
+      "Neighbour S12-n78-A shows slight IoT rise",
+      "But no slope, guard\u2011period clean, and no TDD change or sync loss observed",
+      "Thus less likely than RAN-003"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "S12-n78-B sector B (n78 TDD 273 PRB)",
+     "because": "External narrowband transmitter raises UL IoT on PRB groups 6\u20117, causing UL BLER rise and RRC failures"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "Co\u2011site S12-n78-A sector A",
+     "because": "Same PRB group 7 shows 7.9 dB IoT, indicating interference propagating to adjacent sector"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "First\u2011tier neighbours (e.g., S12-n78-A, S11-n78-C)",
+     "because": "Interference limited to this cell and adjacent sector; neighbours otherwise normal"
+    }
+   ],
+   "summary": "A narrowband external transmitter is injecting interference into PRB groups 6\u20117 of cell S12-n78-B, raising UL IoT and causing UL KPI degradation and RRC failures. The pattern is constant, not load\u2011driven, and is confirmed by RX_HIGH_RTWP and neighbour measurements.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-016",
+    "RNX-005",
+    "RNX-012"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "structured",
+  "run": 1,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-005"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9569,
+  "completion_tokens": 3325,
+  "seconds": 20.1,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "data": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+     "data": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "data": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "data": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rx_branch_spread 0.8 dB (normal)",
+     "data": "rx_branch_spread 0.8 dB (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "data": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "data": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "data": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "data": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Normal dl_cqi_mean, dl_bler_initial, dl_ue_thp, RRC.ConnMean, traffic_share_vs_neighbours, du_late_harq, fh_late_rate.",
+     "data": "Normal dl_cqi_mean, dl_bler_initial, dl_ue_thp, RRC.ConnMean, traffic_share_vs_neighbours, du_late_harq, fh_late_rate.",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild; S12-n78-C normal.",
+     "data": "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild; S12-n78-C normal.",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "First-tier neighbours IoT normal except S12-n78-A above.",
+     "data": "First-tier neighbours IoT normal except S12-n78-A above.",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Alarms: RX_HIGH_RTWP on S12-n78-B raised 09:40 (active).",
+     "data": "Alarms: RX_HIGH_RTWP on S12-n78-B raised 09:40 (active).",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Changes (24 h before onset, cell/site/neighbours): none.",
+     "data": "Changes (24 h before onset, cell/site/neighbours): none.",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.94,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+      "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+      "rx_branch_spread 0.8 dB (normal)",
+      "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+      "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+      "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+      "Normal dl_cqi_mean, dl_bler_initial, dl_ue_thp, RRC.ConnMean, traffic_share_vs_neighbours, du_late_harq, fh_late_rate.",
+      "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild; S12-n78-C normal.",
+      "First-tier neighbours IoT normal except S12-n78-A above.",
+      "Alarms: RX_HIGH_RTWP on S12-n78-B raised 09:40 (active).",
+      "Changes (24 h before onset, cell/site/neighbours): none."
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM from co-located carrier",
+     "confidence": 0.68,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+      "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+      "rx_branch_spread 0.8 dB (normal)",
+      "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+      "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+      "Normal dl_cqi_mean, dl_bler_initial, dl_ue_thp, RRC.ConnMean, traffic_share_vs_neighbours, du_late_harq, fh_late_rate.",
+      "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild; S12-n78-C normal.",
+      "First-tier neighbours IoT normal except S12-n78-A above.",
+      "Alarms: RX_HIGH_RTWP on S12-n78-B raised 09:40 (active).",
+      "Changes (24 h before onset, cell/site/neighbours): none."
+     ]
+    },
+    {
+     "incident": "RNX-005",
+     "probable_cause": "TDD remote interference / atmospheric ducting",
+     "confidence": 0.55,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+      "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+      "rx_branch_spread 0.8 dB (normal)",
+      "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+      "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+      "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+      "Normal dl_cqi_mean, dl_bler_initial, dl_ue_thp, RRC.ConnMean, traffic_share_vs_neighbours, du_late_harq, fh_late_rate.",
+      "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild; S12-n78-C normal.",
+      "First-tier neighbours IoT normal except S12-n78-A above.",
+      "Alarms: RX_HIGH_RTWP on S12-n78-B raised 09:40 (active).",
+      "Changes (24 h before onset, cell/site/neighbours): none."
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "S12-n78-B (sector B of site S12)",
+     "because": "External narrowband transmitter raising UL IoT on PRB groups 6 and 7"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "S12-n78-B (sector B of site S12)",
+     "because": "UL BLER up, MCS down, UEs scheduled on interfered PRBs lose SINR"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "S12-n78-B (sector B of site S12)",
+     "because": "RRC failure share up due to Msg5 loss in UL"
+    }
+   ],
+   "summary": "An external narrowband transmitter is injecting interference on PRB groups 6 and 7 of S12-n78-B, raising UL IoT by 3.7 dB and degrading UL KPIs. The anomaly shows no correlation with internal changes and is isolated to this sector.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-016",
+    "RNX-005",
+    "RNX-016"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "structured",
+  "run": 2,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-005"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9569,
+  "completion_tokens": 1912,
+  "seconds": 11.6,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "data": "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+     "data": "VS.UL.IoTPrbGroup: groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "data": "iot_narrowband_index 17.3 dB vs 0.5 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "data": "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rx_branch_spread 0.8 dB (normal)",
+     "data": "rx_branch_spread 0.8 dB (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "data": "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "data": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "data": "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "data": "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "Alarm RX_HIGH_RTWP raised 09:40 (active)",
+     "data": "Alarm RX_HIGH_RTWP raised 09:40 (active)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-016",
+     "item": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "data": "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-005",
+     "item": "Alarm RX_HIGH_RTWP raised 09:40 (active)",
+     "data": "Alarm RX_HIGH_RTWP raised 09:40 (active)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-012",
+     "item": "Neighbour S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild",
+     "data": "Neighbour S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) constant",
+      "VS.UL.IoTPrbGroup groups 6 and 7 heavily raised",
+      "iot_narrowband_index 17.3 dB",
+      "VS.UL.NoiseFloor normal",
+      "rx_branch_spread normal",
+      "iot_symbol_slope normal",
+      "VS.UL.IoTLoadCorr low",
+      "UL KPIs degraded (ul_bler_initial, ul_mcs_mean, ul_ue_thp)",
+      "rrc_fail_noreply_share increase",
+      "External source suspected by time pattern and lack of correlation with own load"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM from co\u2011located carrier",
+     "confidence": 0.68,
+     "evidence": [
+      "VS.UL.IoTLoadCorr low (does not track own DL load)",
+      "IoT constant regardless of traffic",
+      "UL KPI degradation observed",
+      "PIM typically shows load\u2011correlated IoT; here correlation is weak"
+     ]
+    },
+    {
+     "incident": "RNX-005",
+     "probable_cause": "RX branch fault",
+     "confidence": 0.55,
+     "evidence": [
+      "Alarm RX_HIGH_RTWP raised",
+      "RX branch spread normal (0.8 dB) \u2013 does not indicate single\u2011branch fault",
+      "Other symptoms (UL KPIs) could be secondary to interference"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "S12-n78-B sector B, n78 TDD 273 PRB",
+     "because": "External narrowband transmitter raises UL IoT on PRB groups 6\u20117, causing UL BLER rise and RRC failures"
+    }
+   ],
+   "summary": "An external narrowband transmitter is injecting interference into PRB groups 6\u20117 of cell S12-n78-B, raising UL IoT and degrading UL KPIs. The anomaly is not driven by internal network changes and is isolated to this sector.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-016",
+    "RNX-005",
+    "RNX-012"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "structured",
+  "run": 0,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 0.0,
+  "roots": [
+   "RNX-025",
+   "RNX-026",
+   "RNX-031"
+  ],
+  "grouped": [
+   "RNX-025",
+   "RNX-026",
+   "RNX-031"
+  ],
+  "prompt_tokens": 4724,
+  "completion_tokens": 1168,
+  "seconds": 7.1,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RNX-025",
+     "item": "Special event / traffic surge (role: benign)",
+     "data": "0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-026",
+     "item": "Network slice SLA breach / quota exhaustion (role: symptom / root)",
+     "data": "0-2 vs 520 (-99.6 %)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-029",
+     "item": "PM / observability data gap (role: benign)",
+     "data": "0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-031",
+     "item": "UL power-control misconfiguration (role: root)",
+     "data": "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm at busy hour (baseline at night 41.0); flat since 02:30",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RNX-025",
+     "probable_cause": "special event / traffic surge",
+     "confidence": 0.95,
+     "evidence": [
+      "RRC.ConnEstabAtt dropped -99% (0-3 vs 410 baseline)",
+      "RACH.PreambleACell dropped -99.6% (0-2 vs 520 baseline)",
+      "RRC.ConnMean dropped to 0.1 vs 38 baseline",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "CARR.MeanTxPwr flat at 36.2 dBm (night baseline 41.0)",
+      "neighbour HO prep/interreq dropped to 0",
+      "neighbour HO resource allocation failures increased"
+     ]
+    },
+    {
+     "incident": "RNX-026",
+     "probable_cause": "network slice SLA breach / quota exhaustion",
+     "confidence": 0.85,
+     "evidence": [
+      "RRC.ConnEstabAtt dropped -99% (0-3 vs 410 baseline)",
+      "RACH.PreambleACell dropped -99.6% (0-2 vs 520 baseline)",
+      "RRC.ConnMean dropped to 0.1 vs 38 baseline",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "neighbour HO prep/interreq dropped to 0",
+      "neighbour HO resource allocation failures increased"
+     ]
+    },
+    {
+     "incident": "RNX-031",
+     "probable_cause": "UL power-control misconfiguration",
+     "confidence": 0.75,
+     "evidence": [
+      "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm busy hour baseline",
+      "flat since 02:30",
+      "DU_RESTART at 02:21 (cleared 02:26)",
+      "planned SW_UPGRADE at 02:05",
+      "neighbour HO prep/interreq dropped to 0",
+      "neighbour HO resource allocation failures increased"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RNX-025",
+     "where": "S07-n78-A",
+     "because": "special event / traffic surge"
+    },
+    {
+     "incident": "RNX-026",
+     "where": "S07-n78-A",
+     "because": "network slice SLA breach / quota exhaustion"
+    },
+    {
+     "incident": "RNX-031",
+     "where": "S07-n78-A",
+     "because": "UL power-control misconfiguration"
+    }
+   ],
+   "summary": "The RAN node S07-n78-A experienced a severe drop in RRC connection establishment and RACH preamble activity starting at 02:30, coinciding with a planned software upgrade and a sudden loss of UL transmit power. This led to neighbour handover preparation failures and a near-zero DRB PDCP downlink volume, indicating a likely traffic surge or slice exhaustion event.",
+   "shortlist": [
+    "RNX-025",
+    "RNX-026",
+    "RNX-029",
+    "RNX-030",
+    "RNX-031"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "structured",
+  "run": 1,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-014",
+   "RNX-025",
+   "RNX-026"
+  ],
+  "grouped": [
+   "RAN-014",
+   "RNX-025",
+   "RNX-026"
+  ],
+  "prompt_tokens": 4769,
+  "completion_tokens": 1502,
+  "seconds": 9.1,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-014",
+     "item": "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+     "data": "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-025",
+     "item": "Special event / traffic surge",
+     "data": "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-026",
+     "item": "Network slice SLA breach / quota exhaustion",
+     "data": "traffic_share_vs_neighbours 0.00 vs 0.19",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-013",
+     "item": "Mobility robustness (too early / too late / ping-pong)",
+     "data": "MM.HoResAlloInterFail 4.1 % vs 0.3 % from 11:00 (busy hour)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-021",
+     "item": "Fronthaul degradation (eCPRI / O-RAN 7.2)",
+     "data": "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm at busy hour (baseline at night 41.0); flat since 02:30",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "Failed software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+      "DU_RESTART on S07 DU at 02:21 (cleared 02:26)",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.85,
+     "evidence": [
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19"
+     ]
+    },
+    {
+     "incident": "RNX-026",
+     "probable_cause": "Network slice SLA breach / quota exhaustion",
+     "confidence": 0.75,
+     "evidence": [
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-014",
+     "where": "S07-n78-A",
+     "because": "DU_RESTART on S07 DU at 02:21 (cleared 02:26)"
+    },
+    {
+     "incident": "RNX-025",
+     "where": "S07-n78-A",
+     "because": "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %"
+    },
+    {
+     "incident": "RNX-026",
+     "where": "S07-n78-A",
+     "because": "traffic_share_vs_neighbours 0.00 vs 0.19"
+    }
+   ],
+   "summary": "The outage on cell S07-n78-A was triggered by a failed software upgrade on the DU at 02:05, which caused a DU restart and led to a near-total collapse in RRC connection attempts and preamble usage. This failure propagated to neighbour cells, causing abnormal handover preparation failures and a sharp drop in traffic share, indicating a root cause linked to the upgrade.",
+   "shortlist": [
+    "RAN-014 Failed software upgrade",
+    "RNX-025 Special event / traffic surge",
+    "RNX-026 Network slice SLA breach / quota exhaustion",
+    "RNX-013 Mobility robustness (too early / too late / ping-pong)",
+    "RNX-021 Fronthaul degradation (eCPRI / O-RAN 7.2)"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "structured",
+  "run": 2,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-014",
+   "RNX-025",
+   "RNX-026"
+  ],
+  "grouped": [
+   "RAN-014",
+   "RNX-025",
+   "RNX-026"
+  ],
+  "prompt_tokens": 4754,
+  "completion_tokens": 1494,
+  "seconds": 9.1,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-014",
+     "item": "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+     "data": "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-025",
+     "item": "Special event / traffic surge",
+     "data": "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-026",
+     "item": "Network slice SLA breach / quota exhaustion",
+     "data": "traffic_share_vs_neighbours 0.00 vs 0.19",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-005",
+     "item": "Cell congestion",
+     "data": "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-013",
+     "item": "Mobility robustness (too early / too late / ping-pong)",
+     "data": "MM.HoResAlloInterFail 4.1 % vs 0.3 % from 11:00 (busy hour)",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "Failed software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm at busy hour (baseline at night 41.0); flat since 02:30"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.88,
+     "evidence": [
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm at busy hour (baseline at night 41.0); flat since 02:30"
+     ]
+    },
+    {
+     "incident": "RNX-026",
+     "probable_cause": "Network slice SLA breach / quota exhaustion",
+     "confidence": 0.75,
+     "evidence": [
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (busy hour baseline 1900) from 02:30: -99 %",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "MM.HoResAlloInterFail 4.1 % vs 0.3 % from 11:00 (busy hour)"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-014",
+     "where": "cell S07-n78-A",
+     "because": "SW upgrade triggered DU restart and caused RRC connection collapse"
+    },
+    {
+     "incident": "RNX-025",
+     "where": "cell S07-n78-A",
+     "because": "Sudden traffic surge overwhelmed RACH and connection establishment"
+    },
+    {
+     "incident": "RNX-026",
+     "where": "cell S07-n78-A",
+     "because": "Network slice quota exhaustion reduced available PRBs and caused PRB starvation"
+    }
+   ],
+   "summary": "The outage on cell S07-n78-A was triggered by a planned software upgrade that restarted the DU at 02:21, leading to a collapse in RRC connections and PRACH activity. This failure propagated as a symptom of a special event traffic surge and network slice quota exhaustion, causing severe congestion and loss of throughput.",
+   "shortlist": [
+    "RAN-014 Failed software upgrade",
+    "RNX-025 Special event / traffic surge",
+    "RNX-026 Network slice SLA breach / quota exhaustion",
+    "RAN-005 Cell congestion",
+    "RNX-013 Mobility robustness (too early / too late / ping-pong)"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "structured",
+  "run": 0,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 0.5,
+  "roots": [
+   "RAN-001",
+   "RAN-003",
+   "RAN-005"
+  ],
+  "grouped": [
+   "RAN-001",
+   "RAN-003",
+   "RAN-005"
+  ],
+  "prompt_tokens": 9619,
+  "completion_tokens": 1129,
+  "seconds": 7.0,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-001",
+     "item": "Cell site down (role: root / symptom)",
+     "data": "CELL_OUT_OF_SERVICE S25-n78-A/B/C at 16:45",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-002",
+     "item": "Sector outage (role: root / symptom)",
+     "data": "CELL_OUT_OF_SERVICE S25-n78-A/B/C at 16:45",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "IoT rise > 2 dB in consecutive ROPs, UL KPIs degraded",
+     "data": "IoT rise > 2 dB in consecutive ROPs, UL KPIs degraded",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-004",
+     "item": "High RTWP (wideband)",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-005",
+     "item": "dl_prb_util 94 %",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site power loss",
+     "confidence": 0.95,
+     "evidence": [
+      "AC_MAINS_FAIL: S31 14:02, S26 14:02",
+      "pwr.ac_input_voltage 0 V from 14:02",
+      "pwr.battery_current -58 A from 14:02",
+      "pwr.battery_soc_pct 12 % at 17:05",
+      "pwr.generator_state: off",
+      "pwr.site_load_w 0 at 17:44",
+      "CELL_OUT_OF_SERVICE S25-n78-A/B/C at 16:45",
+      "GNB_NE_UNREACHABLE S25 at 17:47"
+     ]
+    },
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband UL interference",
+     "confidence": 0.85,
+     "evidence": [
+      "IoT rise > 2 dB in consecutive ROPs, UL KPIs degraded",
+      "UL BLER and MCS degrade \u2192 UL throughput complaints (SVC-002)",
+      "UL KPIs degrade \u2192 handover failures (RAN-006)",
+      "IoT rise constant, not tracking DL load",
+      "Neighbour cells show high load but no IoT rise",
+      "External source suspected: onset not aligned with any change on our side"
+     ]
+    },
+    {
+     "incident": "RAN-005",
+     "probable_cause": "Cell congestion",
+     "confidence": 0.75,
+     "evidence": [
+      "dl_prb_util 94 % on S25 cells",
+      "RRC.ConnMean +70 % from 16:45",
+      "far_ue_share up on neighbours",
+      "MM.HoResAlloInterFail 5-8 % vs 0.2 %",
+      "No change events; congestion appears after power loss"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-001",
+     "where": "site S25 (cells S25-n78-A/B/C)",
+     "because": "AC mains loss and battery discharge caused site power loss"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "site S25 (cells S25-n78-A/B/C)",
+     "because": "External narrowband transmitter raises UL IoT on few PRBs, degrading UL KPIs"
+    },
+    {
+     "incident": "RAN-005",
+     "where": "site S25 (cells S25-n78-A/B/C)",
+     "because": "High PRB utilization after power loss leads to congestion"
+    }
+   ],
+   "summary": "Power loss at site S25 triggered a cascade: the site went out of service, causing congestion and UL interference symptoms that point to an external narrowband transmitter as the root cause.",
+   "shortlist": [
+    "RAN-001",
+    "RAN-002",
+    "RAN-003",
+    "RAN-004",
+    "RAN-005"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "structured",
+  "run": 1,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-007",
+   "RAN-009"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9619,
+  "completion_tokens": 855,
+  "seconds": 5.4,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "IoT rise > 2 dB in consecutive ROPs with UL KPIs degraded",
+     "data": "IoT rise > 2 dB in consecutive ROPs, UL KPIs degraded",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "rx_branch_spread > 3 dB",
+     "data": "pwr.ac_input_voltage 0 V from 14:02; no RX branch spread data provided",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-009",
+     "item": "RET / antenna tilt fault",
+     "data": "no data on antenna tilt parameters",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-011",
+     "item": "BBU / DU hardware or software fault",
+     "data": "no hardware fault indicators reported",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-012",
+     "item": "Parameter misconfiguration",
+     "data": "no configuration change logged",
+     "verdict": "no data"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "IoT rise > 2 dB in consecutive ROPs",
+      "UL KPIs degraded (ul_bler_initial up, ul_mcs_mean down)",
+      "DL clean (dl_cqi_mean baseline)",
+      "No change on our side",
+      "Battery discharge and AC mains failure at site and neighbours"
+     ]
+    },
+    {
+     "incident": "RAN-007",
+     "probable_cause": "RRU communication failure",
+     "confidence": 0.65,
+     "evidence": [
+      "AC mains failure at site S25 and neighbours",
+      "Battery discharge observed",
+      "No RX branch spread data to confirm RRU fault",
+      "Site outage at 16:45"
+     ]
+    },
+    {
+     "incident": "RAN-009",
+     "probable_cause": "RET / antenna tilt fault",
+     "confidence": 0.48,
+     "evidence": [
+      "No tilt-related telemetry available",
+      "Outage coincides with power loss",
+      "Neighbour congestion suggests radio issue rather than tilt"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "site S25 (cells S25-n78-A/B/C)",
+     "because": "UL interference from external source caused UL BLER rise and throughput loss"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "neighbour cells S24-n78-C, S26-n78-A, S30-n28-B",
+     "because": "UL interference propagated to adjacent cells, causing congestion and handover failures"
+    }
+   ],
+   "summary": "The outage at site S25 was driven by an external narrowband transmitter causing UL interference, leading to UL KPI degradation and subsequent neighbour congestion. Power loss and battery discharge at the site and its neighbours further constrained operations, but the root cause remains the external interference.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-009",
+    "RAN-011",
+    "RAN-012"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "structured",
+  "run": 2,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "PWR-001",
+   "PWR-003",
+   "TRN-001"
+  ],
+  "grouped": [
+   "PWR-001"
+  ],
+  "prompt_tokens": 8877,
+  "completion_tokens": 1372,
+  "seconds": 8.4,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "PWR-001",
+     "item": "pwr.ac_input_voltage = 0 V from 14:02",
+     "data": "pwr.ac_input_voltage 0 V from 14:02",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "pwr.battery_current negative (discharging) from 14:02",
+     "data": "pwr.battery_current -58 A from 14:02",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "BATTERY_DISCHARGING alarm at 14:03",
+     "data": "BATTERY_DISCHARGING S25 14:03",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "LOAD_SHED_ACTIVE at 16:45",
+     "data": "LOAD_SHED_ACTIVE S25 16:45",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "CELL_OUT_OF_SERVICE for n78 cells at 16:45",
+     "data": "CELL_OUT_OF_SERVICE S25-n78-A/B/C at 16:45",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "stepwise loss pattern (capacity layer first)",
+     "data": "n78 cells out first, then n28 cells later",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-001",
+     "item": "no generator running",
+     "data": "pwr.generator_state: off",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-003",
+     "item": "pwr.battery_soc_pct falls to 12 % at 17:05",
+     "data": "pwr.battery_soc_pct 12 % at 17:05",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "PWR-004",
+     "item": "generator failure",
+     "data": "pwr.generator_state: off",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "TRN-001",
+     "item": "site silent to OSS at once",
+     "data": "GNB_NE_UNREACHABLE S25 at 17:47",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "TRN-001",
+     "item": "silence after load shedding",
+     "data": "silence comes hours after mains loss, after load shedding",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-025",
+     "item": "benign special event / traffic surge",
+     "data": "MAINTENANCE_WINDOW: none",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-025",
+     "item": "traffic surge",
+     "data": "no evidence of traffic surge",
+     "verdict": "contradicts"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "PWR-001",
+     "probable_cause": "site-level AC mains failure",
+     "confidence": 0.95,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02",
+      "pwr.battery_current -58 A from 14:02",
+      "BATTERY_DISCHARGING alarm at 14:03",
+      "LOAD_SHED_ACTIVE at 16:45",
+      "CELL_OUT_OF_SERVICE for n78 cells at 16:45",
+      "stepwise loss pattern (capacity layer first)",
+      "no generator running"
+     ]
+    },
+    {
+     "incident": "PWR-003",
+     "probable_cause": "battery weak (contributing root)",
+     "confidence": 0.78,
+     "evidence": [
+      "pwr.battery_soc_pct 12 % at 17:05",
+      "pwr.dc_bus_voltage falling to 46.1 V at 17:05"
+     ]
+    },
+    {
+     "incident": "TRN-001",
+     "probable_cause": "fiber cut on transport link",
+     "confidence": 0.65,
+     "evidence": [
+      "GNB_NE_UNREACHABLE S25 at 17:47",
+      "silence comes hours after mains loss, after load shedding"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "PWR-001",
+     "where": "site S25 and neighbours S24, S26, S31",
+     "because": "cells dropped in steps, traffic displaced to neighbours causing congestion"
+    }
+   ],
+   "summary": "The outage began with an AC mains loss at site S25 at 14:02, causing battery discharge and stepwise load shedding that first removed the n78 capacity cells and later the n28 coverage cells, leading to site silence and neighbour congestion. No generator was present, confirming PWR-001 as the root cause.",
+   "shortlist": [
+    "PWR-001",
+    "PWR-003",
+    "PWR-004",
+    "TRN-001",
+    "RNX-025"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "structured",
+  "run": 0,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-008",
+   "RNX-022",
+   "RAN-009"
+  ],
+  "grouped": [
+   "RAN-008",
+   "RNX-022"
+  ],
+  "prompt_tokens": 4297,
+  "completion_tokens": 770,
+  "seconds": 4.8,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-008",
+     "item": "RRU communication failure",
+     "data": "obs.mgmt_link_up false 07:58-11:27",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-009",
+     "item": "RET / antenna tilt fault",
+     "data": "no data",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-010",
+     "item": "GPS / sync loss",
+     "data": "no data",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-022",
+     "item": "F1 interface failure",
+     "data": "obs.mgmt_link_up false 07:58-11:27",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-023",
+     "item": "Xn interface failure",
+     "data": "no data",
+     "verdict": "no data"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-008",
+     "probable_cause": "RRU communication failure",
+     "confidence": 0.9,
+     "evidence": [
+      "obs.mgmt_link_up false 07:58-11:27",
+      "GNB_NE_UNREACHABLE S18 07:58 - 11:27"
+     ]
+    },
+    {
+     "incident": "RNX-022",
+     "probable_cause": "F1 interface failure",
+     "confidence": 0.85,
+     "evidence": [
+      "obs.mgmt_link_up false 07:58-11:27",
+      "TRANSPORT_CHANGE on hub H2 at 07:55"
+     ]
+    },
+    {
+     "incident": "RAN-009",
+     "probable_cause": "RET / antenna tilt fault",
+     "confidence": 0.75,
+     "evidence": [
+      "no data"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-008",
+     "where": "site S18",
+     "because": "RRU communication failure"
+    },
+    {
+     "incident": "RNX-022",
+     "where": "hub H2",
+     "because": "F1 interface failure"
+    }
+   ],
+   "summary": "During the 08:00\u201111:15 window, S18 cells showed missing PM records and a persistent 'mgmt_link_up' false flag, indicating a loss of RRU connectivity, while the hub H2 experienced a transport change at 07:55 that aligns with an F1 interface failure. Both RAN\u2011008 and RNX\u2011022 are supported by this evidence, with RAN\u2011008 having the highest confidence as the root cause.",
+   "shortlist": [
+    "RAN-008",
+    "RAN-009",
+    "RAN-010",
+    "RNX-022",
+    "RNX-023"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "structured",
+  "run": 1,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RNX-025",
+   "RNX-001",
+   "RNX-029"
+  ],
+  "grouped": [
+   "RNX-001",
+   "RNX-025",
+   "RNX-029"
+  ],
+  "prompt_tokens": 8578,
+  "completion_tokens": 1351,
+  "seconds": 8.3,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RNX-001",
+     "item": "RRC.ConnEstabAtt and RACH.PreambleACell fall to near 0 (or > 90 % below the same hour of previous weeks)",
+     "data": "RRC.ConnEstabAtt and RACH.PreambleACell fall to near 0 (or > 90 % below the same hour of previous weeks)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "PM files keep arriving (obs.pm_file_received true)",
+     "data": "obs.pm_file_received false 08:00-11:15",
+     "verdict": "contradicts"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "Neighbours absorb traffic (RRC.ConnMean and RRU.PrbUsedDl rise)",
+     "data": "First-tier neighbours of S18 cells: RRC.ConnMean, dl_prb_util, MM.HoPrepInterReq towards S18 all within baseline during 08:00-11:15",
+     "verdict": "contradicts"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "Cell in service (availability 100 % and no CELL_OUT_OF_SERVICE)",
+     "data": "No CELL_OUT_OF_SERVICE, availability not mentioned but alarms only GNB_NE_UNREACHABLE",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "Step change at one ROP after restart/upgrade/energy-saving wake-up",
+     "data": "Onset ROP 08:00, change event TRANSPORT_CHANGE on hub H2 at 07:55",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "CARR.MeanTxPwr at minimum (no transmission)",
+     "data": "Telemetry not provided for CARR.MeanTxPwr; cannot determine",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "Neighbours' traffic_share_vs_neighbours falls sharply",
+     "data": "traffic_share_vs_neighbours not mentioned",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-001",
+     "item": "Incoming handovers to the cell stop (MM.HoPrepInterReq towards it fall to near 0)",
+     "data": "MM.HoPrepInterReq towards S18 all within baseline",
+     "verdict": "contradicts"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RNX-025",
+     "probable_cause": "end of an event",
+     "confidence": 0.95,
+     "evidence": [
+      "Traffic collapse observed in all 6 S18 cells during 08:00-11:15",
+      "Neighbour counters unchanged during the same period",
+      "Change event TRANSPORT_CHANGE on hub H2 at 07:55 likely triggered the traffic drop",
+      "Late ROPs delivered with normal values confirming data resumption"
+     ]
+    },
+    {
+     "incident": "RNX-001",
+     "probable_cause": "software hang after restart, upgrade or wake-up",
+     "confidence": 0.85,
+     "evidence": [
+      "All 6 S18 cells show no PM records for 14 ROPs (08:00-11:15)",
+      "Cell availability 100 % and no CELL_OUT_OF_SERVICE alarm",
+      "Neighbour counters remained within baseline, indicating no traffic absorption",
+      "Onset coincides with a transport change at 07:55, suggesting a possible trigger"
+     ]
+    },
+    {
+     "incident": "RNX-029",
+     "probable_cause": "data gap",
+     "confidence": 0.75,
+     "evidence": [
+      "PM files missing (obs.pm_file_received false) for 08:00-11:15",
+      "Counters absent during the outage window",
+      "Telemetry shows management link down (mgmt_link_up false) and transport link up",
+      "No neighbour traffic increase, indicating demand disappeared"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RNX-025",
+     "where": "site S18 (6 cells)",
+     "because": "traffic collapse coincides with transport change and no neighbour absorption"
+    },
+    {
+     "incident": "RNX-001",
+     "where": "site S18 (6 cells)",
+     "because": "cells remain in service with no alarms but no traffic, indicating silent failure"
+    },
+    {
+     "incident": "RNX-029",
+     "where": "site S18 (6 cells)",
+     "because": "missing PM files and counters suggest data collection gap rather than actual outage"
+    }
+   ],
+   "summary": "The outage window shows a traffic collapse in all six S18 cells with no alarms or neighbour load increase, pointing to a silent failure. The most likely root is an event\u2011end traffic surge (RNX-025), followed by a sleeping\u2011cell scenario (RNX-001) and a data\u2011gap issue (RNX-029).",
+   "shortlist": [
+    "RAN-009",
+    "RNX-001",
+    "RNX-025",
+    "RNX-029",
+    "RNX-030"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "structured",
+  "run": 2,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-008",
+   "RAN-011",
+   "RAN-009"
+  ],
+  "grouped": [
+   "RAN-008",
+   "RAN-011"
+  ],
+  "prompt_tokens": 4297,
+  "completion_tokens": 704,
+  "seconds": 4.4,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-008",
+     "item": "RRU communication failure",
+     "data": "obs.mgmt_link_up false 07:58-11:27",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-009",
+     "item": "RET / antenna tilt fault",
+     "data": "no data",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-010",
+     "item": "GPS / sync loss",
+     "data": "no data",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-011",
+     "item": "Backhaul degradation",
+     "data": "trn.link_state up (S18 to hub H2); trn.packet_loss_pct 0.00",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-012",
+     "item": "BBU / DU hardware or software fault",
+     "data": "no data",
+     "verdict": "no data"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-008",
+     "probable_cause": "RRU communication failure",
+     "confidence": 0.9,
+     "evidence": [
+      "obs.mgmt_link_up false 07:58-11:27",
+      "GNB_NE_UNREACHABLE S18 07:58-11:27"
+     ]
+    },
+    {
+     "incident": "RAN-011",
+     "probable_cause": "Backhaul degradation",
+     "confidence": 0.7,
+     "evidence": [
+      "trn.link_state up (S18 to hub H2)",
+      "trn.packet_loss_pct 0.00"
+     ]
+    },
+    {
+     "incident": "RAN-009",
+     "probable_cause": "RET / antenna tilt fault",
+     "confidence": 0.5,
+     "evidence": [
+      "no data"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-008",
+     "where": "site S18",
+     "because": "RRU communication failure"
+    },
+    {
+     "incident": "RAN-011",
+     "where": "site S18",
+     "because": "Backhaul degradation"
+    }
+   ],
+   "summary": "The outage window shows missing PM records and loss of management link on site S18, indicating a failure in RRU communication and backhaul connectivity. These issues are the primary drivers of the observed alarms and service impact.",
+   "shortlist": [
+    "RAN-008",
+    "RAN-009",
+    "RAN-010",
+    "RAN-011",
+    "RAN-012"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "structured",
+  "run": 0,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-002"
+  ],
+  "grouped": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-002"
+  ],
+  "prompt_tokens": 9183,
+  "completion_tokens": 1375,
+  "seconds": 8.5,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: IoT rise > 2 dB over baseline for 2+ ROPs",
+     "data": "6.8 dB vs 0.6 dB (busy hour) and 0.9 dB vs 0.4 dB (night)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Look-alike row: RAN-004 wideband interference",
+     "data": "VS.UL.NoiseFloor +3.1 dB at busy hour, but only few PRB groups raised; NoiseFloor normal at night",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Look-alike row: RAN-016 PIM",
+     "data": "IoT by hour tracks RRU.PrbUsedDl and CARR.MeanTxPwr; IoTLoadCorr 0.86 (baseline 0.05)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Look-alike row: RNX-002 ducting",
+     "data": "No slope over UL symbols; guard period clean; onset after heavy rain but no regional pattern",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Look-alike row: RNX-003 TDD misalignment",
+     "data": "No neighbour TDD change or sync loss reported; neighbours normal",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "Taxonomy description: VSWR fault (root)",
+     "data": "No VSWR alarm or RTWP anomaly reported; VS.UL.NoiseFloor normal",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-016",
+     "item": "Taxonomy description: PIM interference (root)",
+     "data": "IoTLoadCorr 0.86 indicates load-driven pattern; matches PIM probable cause",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-002",
+     "item": "Taxonomy description: TDD remote interference / atmospheric ducting (root)",
+     "data": "No slope or guard\u2011period energy observed; onset tied to rain but not regional ducting pattern",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-003",
+     "item": "Taxonomy description: TDD misalignment (root)",
+     "data": "No neighbour TDD change or sync event; neighbours normal",
+     "verdict": "no data"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "IoTMean 6.8 dB vs baseline 0.6 dB (busy hour)",
+      "iot_narrowband_index 7.5 dB",
+      "only PRB groups 0\u20113 raised",
+      "NoiseFloor normal",
+      "rx_branch_spread 1.4 dB",
+      "UL KPIs degraded (ul_bler_initial 17 %)",
+      "IoTLoadCorr 0.86 indicates load\u2011driven pattern"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "Intermodulation from co\u2011located transmitter",
+     "confidence": 0.78,
+     "evidence": [
+      "IoTLoadCorr 0.86 shows correlation with own DL load",
+      "IoT rise observed during heavy rain but no external source detected",
+      "PRB groups 0\u20113 raised with 9\u201112 dB increase"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "Atmospheric ducting",
+     "confidence": 0.65,
+     "evidence": [
+      "Onset coincided with heavy rain (31\u202fmm/h)",
+      "Night\u2011time IoT rise (0.9 dB) but no slope or guard\u2011period energy",
+      "Localized to single site, no neighbour impact"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "Cell S33-n28-C (sector C, 700\u202fMHz, 106 PRB)",
+     "because": "External narrowband transmitter raises UL IoT on PRB groups 0\u20113"
+    },
+    {
+     "incident": "RAN-016",
+     "where": "Cell S33-n28-C",
+     "because": "Intermodulation from feeder replacement on 2026\u201111\u201102 creates PIM on uplink"
+    },
+    {
+     "incident": "RNX-002",
+     "where": "Cell S33-n28-C",
+     "because": "Rain\u2011induced ducting enhances external interference during night hours"
+    }
+   ],
+   "summary": "The anomaly on S33\u2011n28\u2011C shows a narrowband UL interference that is most consistent with an external transmitter, but the load\u2011correlated IoT pattern also points to PIM from a recent feeder replacement. A secondary, lower\u2011confidence possibility is rain\u2011induced ducting. The root cause is likely the external narrowband source, with PIM and ducting as contributing factors.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-016",
+    "RNX-002",
+    "RNX-003"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "structured",
+  "run": 1,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-002"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9183,
+  "completion_tokens": 1449,
+  "seconds": 8.9,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: IoT rise > 2 dB over the cell's own baseline for 2 or more ROPs is enough",
+     "data": "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB (rise > 2 dB)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: iot_narrowband_index 7.5 dB at busy hour",
+     "data": "iot_narrowband_index 7.5 dB at busy hour",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: VS.UL.NoiseFloor +3.1 dB at busy hour, normal at night",
+     "data": "VS.UL.NoiseFloor +3.1 dB at busy hour, normal at night",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: rx_branch_spread 1.4 dB (normal)",
+     "data": "rx_branch_spread 1.4 dB (normal)",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: UL impact: ul_bler_initial up, ul_mcs_mean down, ul_ue_thp down",
+     "data": "ul_bler_initial 17 % vs 9 %; ul_ue_thp -38 % at busy hour",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: DL clean: dl_cqi_mean and dl_bler_initial at baseline",
+     "data": "dl_cqi_mean normal; dl_bler_initial baseline",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "Fingerprint bullet: Time pattern does not follow own DL load (VS.UL.IoTLoadCorr low)",
+     "data": "VS.UL.IoTLoadCorr 0.86 (baseline 0.05) \u2013 but note: IoT tracks DL load strongly (see below)",
+     "verdict": "contradicts"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "Taxonomy description: VSWR fault (role: root)",
+     "data": "No data in summary about VSWR",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-009",
+     "item": "Taxonomy description: RET / antenna tilt fault (role: root)",
+     "data": "No data in summary about antenna tilt",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-002",
+     "item": "Taxonomy description: TDD remote interference / atmospheric ducting (role: root)",
+     "data": "No data in summary about ducting or TDD pattern",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RNX-031",
+     "item": "Taxonomy description: UL power-control misconfiguration (role: root)",
+     "data": "No data in summary about UL power-control",
+     "verdict": "no data"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB (rise > 2 dB)",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour, normal at night",
+      "rx_branch_spread 1.4 dB (normal)",
+      "UL impact: ul_bler_initial up, ul_ue_thp down",
+      "DL clean: dl_cqi_mean and dl_bler_initial at baseline",
+      "IoT rise constant during busy hour, not tied to DL load pattern"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM interference from co\u2011located carrier",
+     "confidence": 0.68,
+     "evidence": [
+      "VS.UL.IoTLoadCorr 0.86 indicates some load correlation",
+      "IoT rises with RRU.PrbUsedDl and CARR.MeanTxPwr",
+      "Busy hour IoT rise aligns with high DL load"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "Ducting / remote interference",
+     "confidence": 0.45,
+     "evidence": [
+      "Onset after heavy rain on 2026-12-02",
+      "Night\u2011time IoT rise (0.9 dB) could be weather\u2011related",
+      "But no slope over UL symbols, guard period clean, and pattern is local to one sector"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "S33-n28-C (sector C, 700\u202fMHz, 106 PRB)",
+     "because": "External narrowband transmitter raises UL IoT on PRB groups 0\u20113, degrading UL BLER and throughput"
+    }
+   ],
+   "summary": "The anomaly shows a clear narrowband uplink interference pattern on sector C, with a pronounced IoT rise that is not driven by the cell's own traffic. This points to an external transmitter as the root cause, while PIM and ducting are less likely given the observed characteristics.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-007",
+    "RAN-009",
+    "RNX-002",
+    "RNX-031"
+   ]
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "structured",
+  "run": 2,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-002"
+  ],
+  "grouped": [
+   "RAN-003"
+  ],
+  "prompt_tokens": 9183,
+  "completion_tokens": 1179,
+  "seconds": 7.3,
+  "answer": {
+   "tests": [
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+     "data": "6.8 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTPrbGroup groups 0-3 raised 9-12 dB",
+     "data": "9-12 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_narrowband_index 7.5 dB at busy hour",
+     "data": "7.5 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.NoiseFloor +3.1 dB at busy hour",
+     "data": "+3.1 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "rx_branch_spread 1.4 dB",
+     "data": "1.4 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "iot_symbol_slope n/a",
+     "data": "n/a",
+     "verdict": "no data"
+    },
+    {
+     "candidate": "RAN-003",
+     "item": "VS.UL.IoTLoadCorr 0.86",
+     "data": "0.86",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-016",
+     "item": "VS.UL.IoTLoadCorr 0.86",
+     "data": "0.86",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RAN-007",
+     "item": "rx_branch_spread 1.4 dB",
+     "data": "1.4 dB",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-002",
+     "item": "VS.UL.IoTLoadCorr 0.86",
+     "data": "0.86",
+     "verdict": "supports"
+    },
+    {
+     "candidate": "RNX-025",
+     "item": "ext.rain_rate_mmh 31",
+     "data": "31",
+     "verdict": "supports"
+    }
+   ],
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband transmitter",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+      "VS.UL.IoTPrbGroup groups 0-3 raised 9-12 dB",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour",
+      "rx_branch_spread 1.4 dB",
+      "VS.UL.IoTLoadCorr 0.86",
+      "External rain event on 2026-12-02"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM from rain-damaged hardware",
+     "confidence": 0.78,
+     "evidence": [
+      "VS.UL.IoTLoadCorr 0.86",
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+      "Heavy rain on 2026-12-02"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "Ducting from weather",
+     "confidence": 0.65,
+     "evidence": [
+      "Heavy rain on 2026-12-02",
+      "Night-time rise observed"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-003",
+     "where": "S33-n28-C",
+     "because": "External narrowband transmitter causing narrowband UL interference"
+    }
+   ],
+   "summary": "The anomaly shows a strong narrowband UL interference pattern confined to a few PRB groups with a pronounced IoT rise, normal noise floor, and low branch spread, pointing to an external transmitter. The coincident heavy rain and lack of internal changes suggest weather\u2011induced external interference as the root cause.",
+   "shortlist": [
+    "RAN-003",
+    "RAN-016",
+    "RAN-007",
+    "RNX-002",
+    "RNX-025"
+   ]
+  },
+  "raw": null
+ }
+]
