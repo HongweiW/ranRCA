@@ -1,0 +1,236 @@
+# PM counters. See README.md for conventions. 3GPP names follow TS 28.552 V20.2.0; std gives the clause.
+# Fields: std, scope, method, unit, per (sub-counter expansion), desc, moves_with (optional).
+version: 1
+
+expansions:            # values used by `per`
+  cause_rrc_fail: [NetworkReject, NoReply, Other]
+  cause_rrc_estab: [emergency, highPriorityAccess, mt-Access, mo-Signalling, mo-Data, mo-VoiceCall]
+  cause_ue_rel: [RadioConnectionWithUeLost, UserInactivity, FailureInRadioInterfaceProcedure, ReleaseDueToCnDetectedMobility, Other]
+  snssai: [eMBB, URLLC, mIoT]
+  5qi: ["1", "5", "9"]
+  ssb: ["0", "1", "2", "3", "4", "5", "6", "7"]     # mMIMO cells; other cells use the first 2
+  rx_branch: ["0", "1", "2", "3"]
+  prb_group: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]   # 10 equal groups of the carrier's PRBs
+  ul_symbol: ["0", "1", "2", "3"]   # first UL symbols after the TDD guard period (remote-interference slope)
+  bin6: ["0", "1", "2", "3", "4", "5"]
+  ho_fail_cause: [HoExeSupTimer, RrcReestabReq, RetrUeCtxtReq, UeCtxtRelCmd]
+
+counters:
+  # ------------------------------------------------------------------ availability (TS 28.552 5.1.4)
+  OEU.CellInServiceTotal:   {std: "28.552 5.1.4.1.1", scope: NRCellDU, method: CC, unit: s, desc: "Time the cell was in service during the ROP."}
+  OEU.CellOOSTimeTotal:     {std: "28.552 5.1.4.1.2", scope: NRCellDU, method: CC, unit: s, desc: "Time the cell was out of service during the ROP.", moves_with: [OEU.CellUnavailableTime]}
+  OEU.CellUnavailableTime:  {std: "28.552 5.1.4.1.5", scope: NRCellDU, method: CC, unit: s, per: [{cause: [manualIntervention, automaticIntervention, vendorSpecific]}], desc: "Unavailable time split by cause; manual = planned (locks, maintenance), automatic = fault or energy saving."}
+
+  # ------------------------------------------------------------------ RRC accessibility (5.1.1.15, 5.1.1.4)
+  RRC.ConnEstabAtt:         {std: "28.552 5.1.1.15.1", scope: NRCellCU, method: CC, unit: count, per: [cause_rrc_estab], desc: "RRCSetupRequest received, per establishment cause. Tracks offered demand.", moves_with: [RACH.PreambleDedCell, RRC.ConnMean]}
+  RRC.ConnEstabSucc:        {std: "28.552 5.1.1.15.2", scope: NRCellCU, method: CC, unit: count, per: [cause_rrc_estab], desc: "RRCSetupComplete received."}
+  RRC.ConnEstabFailCause:   {std: "28.552 5.1.1.15.3", scope: NRCellCU, method: CC, unit: count, per: [cause_rrc_fail], desc: "Failed setups. NetworkReject = gNB sent RRCReject (admission, overload, license); NoReply = no RRCSetupComplete (radio: UL coverage, interference)."}
+  RRC.ConnMean:             {std: "28.552 5.1.1.4.1", scope: NRCellCU, method: GAUGE, unit: count, desc: "Mean RRC-connected UEs. Main load indicator.", moves_with: [DRB.MeanActiveUeDl, RRU.PrbUsedDl]}
+  RRC.ConnMax:              {std: "28.552 5.1.1.4.2", scope: NRCellCU, method: GAUGE, unit: count, desc: "Peak RRC-connected UEs. A flat ceiling day after day points to an admission or license limit."}
+  RRC.InactiveConnMean:     {std: "28.552 5.1.1.4.3", scope: NRCellCU, method: GAUGE, unit: count, desc: "Mean UEs in RRC_INACTIVE."}
+  RRC.ReEstabAtt:           {std: "28.552 5.1.1.17.1", scope: NRCellCU, method: CC, unit: count, desc: "Re-establishment attempts. Each follows a radio link failure or HO failure; a sensitive drop indicator."}
+  RRC.ReEstabSuccWithUeContext:    {std: "28.552 5.1.1.17.2", scope: NRCellCU, method: CC, unit: count, desc: "Re-establishments where the UE context was found."}
+  RRC.ReEstabSuccWithoutUeContext: {std: "28.552 5.1.1.17.3", scope: NRCellCU, method: CC, unit: count, desc: "Re-establishments without UE context: the UE came from a cell whose context could not be fetched (missing Xn, PCI confusion, unknown cell)."}
+  RRC.ReEstabFallbackToSetupAtt:   {std: "28.552 5.1.1.17.4", scope: NRCellCU, method: CC, unit: count, desc: "Re-establishment fell back to a full setup: the context was lost."}
+  RRC.ResumeAtt:            {std: "28.552 5.1.1.18.1", scope: NRCellCU, method: CC, unit: count, desc: "RRC resume attempts from INACTIVE."}
+  RRC.ResumeSucc:           {std: "28.552 5.1.1.18.2", scope: NRCellCU, method: CC, unit: count, desc: "Successful resumes."}
+  RRC.ResumeFallbackToSetupAtt: {std: "28.552 5.1.1.18.6", scope: NRCellCU, method: CC, unit: count, desc: "Resumes that fell back to setup (context lost, e.g. after CU-CP restart)."}
+
+  # ------------------------------------------------------------------ NG / UE context (5.1.1.16, 5.1.3.5)
+  UECNTX.ConnEstabAtt:      {std: "28.552 5.1.1.16.1", scope: GnbCuCp, method: CC, unit: count, desc: "UE-associated NG connection attempts towards the AMF."}
+  UECNTX.ConnEstabSucc:     {std: "28.552 5.1.1.16.2", scope: GnbCuCp, method: CC, unit: count, desc: "Successful UE-associated NG connections. Falls with AMF overload or an N2 problem."}
+  UECNTX.RelReq:            {std: "28.552 5.1.3.5.1", scope: NRCellCU, method: CC, unit: count, per: [cause_ue_rel], desc: "UE context release requests initiated by the gNB-DU, per cause. RadioConnectionWithUeLost = radio drop."}
+  UECNTX.RelCmd:            {std: "28.552 5.1.3.5.2", scope: NRCellCU, method: CC, unit: count, per: [cause_ue_rel], desc: "UE context release requests initiated by the gNB-CU, per cause."}
+
+  # ------------------------------------------------------------------ DRB / QoS flow accessibility and retainability (5.1.1.10, 5.1.1.13)
+  DRB.EstabAtt:             {std: "28.552 5.1.1.10.1", scope: NRCellCU, method: CC, unit: count, per: [5qi, snssai], desc: "DRB setup attempts."}
+  DRB.EstabSucc:            {std: "28.552 5.1.1.10.2", scope: NRCellCU, method: CC, unit: count, per: [5qi, snssai], desc: "Successful DRB setups."}
+  DRB.RelActNbr:            {std: "28.552 5.1.1.10.3", scope: NRCellCU, method: CC, unit: count, per: [5qi], desc: "Active DRBs released abnormally (data in buffer). The retainability numerator."}
+  DRB.SessionTime:          {std: "28.552 5.1.1.10.4", scope: NRCellCU, method: CC, unit: s, per: [5qi], desc: "In-session activity time. The retainability denominator."}
+  DRB.MeanEstabSucc:        {std: "28.552 5.1.1.10.9", scope: NRCellCU, method: GAUGE, unit: count, desc: "Mean DRBs allocated."}
+  DRB.GTPUPathFailure:      {std: "28.552 5.1.1.10.11", scope: GnbCuUp, method: GAUGE, unit: count, per: [snssai], desc: "DRBs affected by user-plane path failure (N3 GTP-U path down)."}
+  QF.EstabAttNbr:           {std: "28.552 5.1.1.13.3.1", scope: GnbCuCp, method: CC, unit: count, per: [5qi], desc: "QoS flow setup attempts."}
+  QF.EstabSuccNbr:          {std: "28.552 5.1.1.13.3.2", scope: GnbCuCp, method: CC, unit: count, per: [5qi], desc: "QoS flow setups. 5QI 1 = VoNR call setup."}
+  QF.EstabFailNbr:          {std: "28.552 5.1.1.13.3.3", scope: GnbCuCp, method: CC, unit: count, per: [5qi], desc: "QoS flow setup failures."}
+  QF.RelActNbr:             {std: "28.552 5.1.1.13.1.1", scope: GnbCuCp, method: CC, unit: count, per: [5qi], desc: "Active QoS flows released abnormally. 5QI 1 = VoNR call drop."}
+  QF.SessionTimeQoS:        {std: "28.552 5.1.1.13.2.1", scope: GnbCuCp, method: CC, unit: s, per: [5qi], desc: "QoS flow in-session time."}
+
+  # ------------------------------------------------------------------ throughput and volume (5.1.1.3, 5.1.2.1)
+  DRB.UEThpDl:              {std: "28.552 5.1.1.3.1", scope: NRCellDU, method: DER, unit: kbit/s, per: [snssai], desc: "Average DL UE throughput (burst-based, excludes the last TTI). The user-experience KPI.", moves_with: [CARR.PDSCHMCSDist, RRU.PrbUsedDl]}
+  DRB.UEThpUl:              {std: "28.552 5.1.1.3.3", scope: NRCellDU, method: DER, unit: kbit/s, per: [snssai], desc: "Average UL UE throughput."}
+  DRB.PdcpSduVolumeDL:      {std: "28.552 5.1.2.1.1.1", scope: NRCellCU, method: CC, unit: Mbit, per: [snssai], desc: "DL PDCP data volume: carried traffic."}
+  DRB.PdcpSduVolumeUL:      {std: "28.552 5.1.2.1.2.1", scope: NRCellCU, method: CC, unit: Mbit, per: [snssai], desc: "UL PDCP data volume."}
+  DRB.PdcpSduVolumeXnDL:    {std: "28.552 5.1.2.1.1.3", scope: NRCellCU, method: CC, unit: Mbit, desc: "DL data forwarded over Xn during handovers."}
+  DRB.UEUnresVolDl:         {std: "28.552 5.1.1.3.5", scope: NRCellDU, method: DER, unit: "%", desc: "Share of DL volume not restricted by the throughput definition (small bursts)."}
+
+  # ------------------------------------------------------------------ radio resources (5.1.1.2)
+  RRU.PrbUsedDl:            {std: "28.552 5.1.1.2.5", scope: NRCellDU, method: GAUGE, unit: PRB, per: [snssai], desc: "Mean DL PRBs used for data.", moves_with: [RRC.ConnMean, DRB.PdcpSduVolumeDL]}
+  RRU.PrbUsedUl:            {std: "28.552 5.1.1.2.7", scope: NRCellDU, method: GAUGE, unit: PRB, per: [snssai], desc: "Mean UL PRBs used for data."}
+  RRU.PrbDl:                {std: "28.552 5.1.1.2.1", scope: NRCellDU, method: GAUGE, unit: "%", desc: "DL total PRB usage (data + common channels), % of available."}
+  RRU.PrbUl:                {std: "28.552 5.1.1.2.2", scope: NRCellDU, method: GAUGE, unit: "%", desc: "UL total PRB usage, % of available."}
+  RRU.PrbAvailDl:           {std: "28.552 5.1.1.2.6", scope: NRCellDU, method: GAUGE, unit: PRB, desc: "DL PRBs available. Drops with blocking, a reduced bandwidth configuration or a licence."}
+  RRU.PrbAvailUl:           {std: "28.552 5.1.1.2.8", scope: NRCellDU, method: GAUGE, unit: PRB, desc: "UL PRBs available. Drops when PRBs are blocked (e.g. interference blanking)."}
+  RRU.MaxPrbUsedDl:         {std: "28.552 5.1.1.2.9", scope: NRCellDU, method: GAUGE, unit: PRB, desc: "Peak DL PRBs used."}
+  RRU.MaxPrbUsedUl:         {std: "28.552 5.1.1.2.10", scope: NRCellDU, method: GAUGE, unit: PRB, desc: "Peak UL PRBs used."}
+  RRU.PrbTotDlDist:         {std: "28.552 5.1.1.2.3", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Distribution of DL PRB usage (time share in 0-10, 10-30, 30-50, 50-70, 70-90, 90-100 %)."}
+  RRU.PrbTotUlDist:         {std: "28.552 5.1.1.2.4", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Distribution of UL PRB usage."}
+  RRU.PrbDlSSB:             {std: "28.552 5.1.1.2.15", scope: NRCellDU, method: GAUGE, unit: "%", per: [ssb], desc: "DL PRB usage per SSB beam. Shows which directions carry traffic."}
+  RRU.CceTot:               {std: "28.552 5.1.1.2.19.1", scope: NRCellDU, method: GAUGE, unit: "%", desc: "PDCCH CCE usage. Near 100 % = control-channel blocking."}
+  RRU.PrbPdcchDist:         {std: "28.552 5.1.1.2.18", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Distribution of PDCCH CCE PRB usage."}
+  RRU.MaxLayerDlMimo:       {std: "28.552 5.1.1.30.3", scope: NRCellDU, method: GAUGE, unit: layers, desc: "Average max scheduled DL MIMO layers. Drops when antenna branches fail."}
+  RRU.MaxLayerUlMimo:       {std: "28.552 5.1.1.30.4", scope: NRCellDU, method: GAUGE, unit: layers, desc: "Average max scheduled UL MIMO layers."}
+  CARR.AverageLayersDl:     {std: "28.552 5.1.1.30.5", scope: NRCellDU, method: GAUGE, unit: layers, desc: "Average scheduled DL layers per PRB. mMIMO: drops with array faults."}
+  CARR.AverageLayersUl:     {std: "28.552 5.1.1.30.6", scope: NRCellDU, method: GAUGE, unit: layers, desc: "Average scheduled UL layers per PRB."}
+  CARR.MeanTxPwr:           {std: "28.552 5.1.1.29.2", scope: NRCellDU, method: GAUGE, unit: dBm, desc: "Mean cell transmit power. Follows DL load. A step down at the same load = PA or configuration problem."}
+  CARR.MaxTxPwr:            {std: "28.552 5.1.1.29.1", scope: NRCellDU, method: GAUGE, unit: dBm, desc: "Max cell transmit power. Should equal the configured power at busy hour."}
+
+  # ------------------------------------------------------------------ link quality (5.1.1.7, 5.1.1.11, 5.1.1.12)
+  TB.TotNbrDlInitial:       {std: "28.552 5.1.1.7.1", scope: NRCellDU, method: CC, unit: count, desc: "Initial DL transport blocks."}
+  TB.IntialErrNbrDl:        {std: "28.552 5.1.1.7.2", scope: NRCellDU, method: CC, unit: count, desc: "Initial DL TBs NACKed (initial DL BLER numerator)."}
+  TB.ResidualErrNbrDl:      {std: "28.552 5.1.1.7.5", scope: NRCellDU, method: CC, unit: count, desc: "DL TBs failed after all HARQ retransmissions."}
+  TB.TotNbrUlInit:          {std: "28.552 5.1.1.7.6", scope: NRCellDU, method: CC, unit: count, desc: "Initial UL transport blocks."}
+  TB.ErrNbrUlInitial:       {std: "28.552 5.1.1.7.7", scope: NRCellDU, method: CC, unit: count, desc: "Initial UL TBs with CRC failure (initial UL BLER numerator)."}
+  TB.ResidualErrNbrUl:      {std: "28.552 5.1.1.7.10", scope: NRCellDU, method: CC, unit: count, desc: "UL TBs failed after all HARQ retransmissions."}
+  CARR.WBCQIDist:           {std: "28.552 5.1.1.11.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Wideband CQI reports binned (0-2, 3-5, 6-8, 9-10, 11-12, 13-15). A low-CQI shift = DL quality loss."}
+  CARR.PDSCHMCSDist:        {std: "28.552 5.1.1.12.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "PDSCH MCS distribution."}
+  CARR.PUSCHMCSDist:        {std: "28.552 5.1.1.12.2", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "PUSCH MCS distribution. A low-MCS shift = UL quality loss."}
+  MR.NRScSSSINR:            {std: "28.552 5.1.1.32.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "SS-SINR reports from UEs binned. DL interference indicator."}
+  MR.NRScSSRSRQ:            {std: "28.552 5.1.1.31.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "SS-RSRQ reports binned."}
+  L1M.SS-RSRP:              {std: "28.552 5.1.1.22.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "SS-RSRP distribution of the UEs served. A shift to weak RSRP = coverage loss or far-away UEs (overshoot)."}
+  L1M.PHR1:                 {std: "28.552 5.1.1.26.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Type 1 power headroom distribution. Many UEs with low PHR = UL power-limited (coverage, not interference)."}
+  L1M.TAAvg:                {std: "28.552 5.1.1.33.2", scope: NRCellDU, method: GAUGE, unit: Ts, desc: "Average timing advance: UE distance. A rise = cell serves far UEs (overshoot, neighbour outage)."}
+  VS.TA.Dist:               {std: vendor-style, scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "Timing advance distribution (0-0.5, 0.5-1, 1-2, 2-4, 4-8, >8 km)."}
+
+  # ------------------------------------------------------------------ random access (5.1.1.20) plus vendor-style procedure counters
+  RACH.PreambleDedCell:     {std: "28.552 5.1.1.20.1", scope: NRCellDU, method: CC, unit: count, desc: "Dedicated (contention-free) preambles received: HO and beam recovery."}
+  RACH.PreambleACell:       {std: "28.552 5.1.1.20.1", scope: NRCellDU, method: CC, unit: count, desc: "Contention-based group A preambles received: initial access demand."}
+  RACH.PreambleBCell:       {std: "28.552 5.1.1.20.1", scope: NRCellDU, method: CC, unit: count, desc: "Contention-based group B preambles received."}
+  RACH.PreambleDed:         {std: "28.552 5.1.1.20.2", scope: NRCellDU, method: CC, unit: count, per: [ssb], desc: "Preambles per SSB beam."}
+  RACH.AccessDelayDist:     {std: "28.552 5.1.1.20.4", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "RACH access delay distribution."}
+  VS.RACH.Msg2Sent:         {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Random access responses sent."}
+  VS.RACH.Msg3Recv:         {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Msg3 received. Msg3/Msg2 low = UL problem or ghost preambles."}
+  VS.RACH.ContResSucc:      {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Successful contention resolutions (Msg4)."}
+  VS.RACH.PreambleFalseDet: {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Preambles detected with no Msg3 follow-up at an implausible distance. Rises with root-sequence collision or remote interference."}
+
+  # ------------------------------------------------------------------ mobility (5.1.1.6, 5.1.1.25)
+  MM.HoPrepInterReq:        {std: "28.552 5.1.1.6.1.1", scope: NRCellCU, method: CC, unit: count, desc: "Inter-gNB HO preparations requested (source side)."}
+  MM.HoPrepInterSucc:       {std: "28.552 5.1.1.6.1.2", scope: NRCellCU, method: CC, unit: count, desc: "Successful inter-gNB HO preparations."}
+  MM.HoPrepInterFail:       {std: "28.552 5.1.1.6.1.3", scope: NRCellCU, method: CC, unit: count, desc: "Failed preparations: the target rejected (admission, overload) or did not answer (Xn/N2 problem)."}
+  MM.HoResAlloInterReq:     {std: "28.552 5.1.1.6.1.4", scope: NRCellCU, method: CC, unit: count, desc: "Incoming HO resource allocation requests (target side)."}
+  MM.HoResAlloInterFail:    {std: "28.552 5.1.1.6.1.6", scope: NRCellCU, method: CC, unit: count, desc: "Incoming HO resource allocations refused: the target is congested or admission-limited."}
+  MM.HoExeInterReq:         {std: "28.552 5.1.1.6.1.7", scope: NRCellCU, method: CC, unit: count, desc: "Inter-gNB HO executions requested."}
+  MM.HoExeInterSucc:        {std: "28.552 5.1.1.6.1.8", scope: NRCellCU, method: CC, unit: count, desc: "Successful inter-gNB HO executions."}
+  MM.HoExeInterFail:        {std: "28.552 5.1.1.6.1.9", scope: NRCellCU, method: CC, unit: count, per: [ho_fail_cause], desc: "Failed executions per cause. RrcReestabReq = UE lost the target (radio); HoExeSupTimer = timeout."}
+  MM.HoExeIntraReq:         {std: "28.552 5.1.1.6.2.1", scope: NRCellCU, method: CC, unit: count, desc: "Intra-gNB HO executions requested."}
+  MM.HoExeIntraSucc:        {std: "28.552 5.1.1.6.2.2", scope: NRCellCU, method: CC, unit: count, desc: "Successful intra-gNB HO executions."}
+  HO.IntraSys.TooEarly:     {std: "28.552 5.1.1.25.1", scope: NRCellCU, method: CC, unit: count, desc: "MRO: RLF soon after HO, UE re-establishes in the source. HO triggered too early."}
+  HO.IntraSys.TooLate:      {std: "28.552 5.1.1.25.1", scope: NRCellCU, method: CC, unit: count, desc: "MRO: RLF in the source, UE re-establishes in another cell. HO triggered too late (or a missing neighbour)."}
+  HO.IntraSys.ToWrongCell:  {std: "28.552 5.1.1.25.1", scope: NRCellCU, method: CC, unit: count, desc: "MRO: HO to a cell, RLF, re-establishment in a third cell. Typical of PCI confusion."}
+  HO.IntraSys.PingPong:     {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "HO back to the source within a short time (3GPP defines ping-pong only for inter-system, 5.1.1.25.4)."}
+  VS.HO.AttToUnknownPCI:    {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "UE measurement reports of a PCI with no neighbour relation (ANR candidate). Rises with a missing neighbour or a new site."}
+  VS.HO.PciAmbiguous:       {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "Reports where the PCI maps to more than one neighbour (confusion)."}
+  VS.XN.HoFallbackN2:       {std: vendor-style, scope: GnbCuCp, method: CC, unit: count, desc: "HOs prepared over N2 because Xn was unavailable."}
+
+  # ------------------------------------------------------------------ paging (5.1.1.27)
+  PAG.ReceivedNbrCnInitiated: {std: "28.552 5.1.1.27.1", scope: GnbCuCp, method: CC, unit: count, desc: "Core-initiated paging records received."}
+  PAG.ReceivedNbr:          {std: "28.552 5.1.1.27.3", scope: NRCellDU, method: CC, unit: count, desc: "Paging records received by the cell."}
+  PAG.DiscardedNbr:         {std: "28.552 5.1.1.27.6", scope: NRCellDU, method: CC, unit: count, desc: "Paging records discarded by the cell (paging occasion full). Paging congestion."}
+  PAG.DiscardedNbrCnInitiated: {std: "28.552 5.1.1.27.4", scope: GnbCuCp, method: CC, unit: count, desc: "Core-initiated paging records discarded at the CU."}
+
+  # ------------------------------------------------------------------ active UEs and delay (5.1.1.23, 5.1.1.1, 5.1.3)
+  DRB.MeanActiveUeDl:       {std: "28.552 5.1.1.23.1", scope: NRCellDU, method: GAUGE, unit: count, per: [snssai], desc: "Mean UEs with DL data in buffer."}
+  DRB.MeanActiveUeUl:       {std: "28.552 5.1.1.23.3", scope: NRCellDU, method: GAUGE, unit: count, per: [snssai], desc: "Mean UEs with UL data in buffer."}
+  DRB.MaxActiveUeDl:        {std: "28.552 5.1.1.23.2", scope: NRCellDU, method: GAUGE, unit: count, desc: "Peak UEs with DL data."}
+  DRB.AirIfDelayDl:         {std: "28.552 5.1.1.1.1", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average DL air-interface delay (DU queueing + HARQ). Rises with congestion and retransmissions."}
+  DRB.AirIfDelayUl:         {std: "28.552 5.1.1.1.3", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average UL air-interface delay."}
+  DRB.RlcSduDelayDl:        {std: "28.552 5.1.3.3.3", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average DL delay in the DU."}
+  DRB.PdcpSduDelayDl:       {std: "28.552 5.1.3.3.1", scope: GnbCuUp, method: GAUGE, unit: ms, desc: "Average DL delay in the CU-UP. Rises with CU-UP overload."}
+  DRB.PdcpF1DelayDl:        {std: "28.552 5.1.3.3.2", scope: GnbCuUp, method: GAUGE, unit: ms, desc: "Average DL delay on F1-U (CU-UP to DU transport). Rises with midhaul/backhaul problems."}
+  DRB.F1UPacketLossRateDl:  {std: "28.552 5.1.3.1.3", scope: GnbCuUp, method: DER, unit: ppm, desc: "DL F1-U packet loss rate."}
+  DRB.F1UPacketLossRateUl:  {std: "28.552 5.1.3.1.2", scope: GnbCuUp, method: DER, unit: ppm, desc: "UL F1-U packet loss rate."}
+  DRB.PacketLossRateUl:     {std: "28.552 5.1.3.1.1", scope: GnbCuUp, method: DER, unit: ppm, per: [5qi], desc: "UL PDCP SDU loss rate. 5QI 1 = VoNR UL packet loss."}
+  DRB.PacketLossRateUu:     {std: "28.552 5.1.1.35", scope: NRCellDU, method: DER, unit: ppm, per: [5qi], desc: "DL packet loss rate on Uu. 5QI 1 = VoNR DL packet loss."}
+  DRB.PdcpPacketDropRateDl: {std: "28.552 5.1.3.2.1", scope: GnbCuUp, method: DER, unit: ppm, desc: "DL PDCP SDUs dropped in the CU-UP (buffer overflow, overload)."}
+  DRB.RlcPacketDropRateDl:  {std: "28.552 5.1.3.2.2", scope: NRCellDU, method: DER, unit: ppm, desc: "DL RLC SDUs dropped in the DU (congestion)."}
+  GTP.InDataPktPacketLossN3gNB: {std: "28.552 5.1.1.34", scope: GnbCuUp, method: CC, unit: count, desc: "Incoming GTP-U packets lost on N3 (sequence gaps). Backhaul or UPF-side loss."}
+  GTP.InDataOctNgUgNB:      {std: "28.552 5.1.1.36", scope: GnbCuUp, method: CC, unit: octets, desc: "Octets received on NG-U from the UPF."}
+  GTP.OutDataOctNgUgNB:     {std: "28.552 5.1.1.37", scope: GnbCuUp, method: CC, unit: octets, desc: "Octets sent on NG-U to the UPF."}
+
+  # ------------------------------------------------------------------ beams (5.1.1.21, 5.1.1.28)
+  MR.IntraCellSSBSwitchReq: {std: "28.552 5.1.1.21.1", scope: NRCellDU, method: CC, unit: count, desc: "Intra-cell SSB beam switch attempts."}
+  MR.IntrCellSuccSSBSwitch: {std: "28.552 5.1.1.21.2", scope: NRCellDU, method: CC, unit: count, desc: "Successful intra-cell beam switches. Low ratio = beam management problem."}
+  L1M.SSBBeamRelatedUeNbr:  {std: "28.552 5.1.1.28.1", scope: NRCellDU, method: GAUGE, unit: count, per: [ssb], desc: "Mean UEs per SSB beam. One beam going to zero while others hold = beam or array-segment fault."}
+
+  # ------------------------------------------------------------------ energy and environment of the PNF (5.1.1.19)
+  PEE.AvgPower:             {std: "28.552 5.1.1.19.2.1", scope: RU, method: GAUGE, unit: W, desc: "Average power drawn by the radio or baseband unit. Follows load; drops to zero when unpowered."}
+  PEE.Energy:               {std: "28.552 5.1.1.19.3", scope: RU, method: CC, unit: kWh, desc: "Energy consumed in the ROP."}
+  PEE.AvgTemperature:       {std: "28.552 5.1.1.19.4.1", scope: RU, method: GAUGE, unit: degC, desc: "Average equipment temperature."}
+  PEE.MaxTemperature:       {std: "28.552 5.1.1.19.4.3", scope: RU, method: GAUGE, unit: degC, desc: "Max equipment temperature."}
+  PEE.Voltage:              {std: "28.552 5.1.1.19.5", scope: RU, method: GAUGE, unit: V, desc: "Supply voltage seen by the equipment. A sag = power plant or battery problem."}
+
+  # ------------------------------------------------------------------ UL interference and RX path (vendor-style; no TS 28.552 measurement)
+  VS.UL.IoTMean:            {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, desc: "Carrier-average UL interference over thermal (N+I over the clean noise floor)."}
+  VS.UL.IoTMax:             {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, desc: "Max over PRB groups of the IoT."}
+  VS.UL.IoTPrbGroup:        {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, per: [prb_group], desc: "IoT per PRB group (10 groups). Narrowband interference lifts 1-3 groups; wideband lifts all."}
+  VS.UL.RTWP:               {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dBm, desc: "Received total wideband power over the carrier."}
+  VS.UL.RTWPBranch:         {std: vendor-style, scope: RU, method: GAUGE, unit: dBm, per: [rx_branch], desc: "RTWP per RX branch. Branches should agree within ~2 dB; one branch off = RX path fault, not external interference."}
+  VS.UL.NoiseFloor:         {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dBm/PRB, desc: "Median N+I per PRB. Rises with wideband interference or a raised noise figure, not with narrowband."}
+  VS.UL.IoTSymbol:          {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, per: [ul_symbol], desc: "IoT on the first UL symbols after the guard period. Falling from symbol 0 to 3 ('sloping') = remote interference (TS 28.552 Annex A.104)."}
+  VS.UL.IoTGP:              {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, desc: "Interference measured in the guard-period symbols. Should be at the noise floor; high = remote/cross-link interference."}
+  VS.UL.SinrMean:           {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: dB, desc: "Mean PUSCH SINR over scheduled UEs."}
+  VS.UL.IoTLoadCorr:        {std: vendor-style, scope: NRCellDU, method: DER, unit: ratio, desc: "Correlation of IoT with own DL load over the ROP (computed by the gNB). High = PIM (DL-load-driven intermodulation)."}
+
+  # ------------------------------------------------------------------ RU / antenna (vendor-style)
+  VS.RU.VswrBranch:         {std: vendor-style, scope: RU, method: GAUGE, unit: ratio, per: [rx_branch], desc: "VSWR per TX/RX branch. Above ~1.5 = feeder or antenna fault."}
+  VS.RU.TxPowerBranch:      {std: vendor-style, scope: RU, method: GAUGE, unit: dBm, per: [rx_branch], desc: "Output power per TX branch. One branch low = PA fault."}
+  VS.RU.ActiveTrx:          {std: vendor-style, scope: RU, method: GAUGE, unit: count, desc: "Active transceiver chains (mMIMO: 32 or 64). A drop = array fault."}
+  VS.RU.RetTiltActual:      {std: vendor-style, scope: RU, method: SI, unit: deg, desc: "Electrical tilt reported by the RET. Compare with the configured tilt."}
+
+  # ------------------------------------------------------------------ scheduler, L1, control channels (vendor-style)
+  VS.HARQ.LateUl:           {std: vendor-style, scope: GnbDu, method: CC, unit: count, desc: "UL HARQ processed too late (L1/L2 deadline missed). Compute, not radio."}
+  VS.HARQ.LateDl:           {std: vendor-style, scope: GnbDu, method: CC, unit: count, desc: "DL HARQ processed too late."}
+  VS.SCHED.LatencyMean:     {std: vendor-style, scope: GnbDu, method: GAUGE, unit: us, desc: "MAC scheduler processing time per slot."}
+  VS.L1.SlotOverrun:        {std: vendor-style, scope: GnbDu, method: CC, unit: count, desc: "Slots where L1 processing missed its deadline (vRAN)."}
+  VS.PDCCH.AllocFail:       {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "DCI not sent for lack of CCEs (PDCCH blocking)."}
+  VS.UCI.AllocFail:         {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "UCI/PUCCH resources the scheduler could not allocate."}
+  VS.RLF.T310Expiry:        {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Radio link failures detected (UE-reported or gNB-detected)."}
+
+  # ------------------------------------------------------------------ carrier aggregation and DC (vendor-style + 5.1.1.40)
+  VS.CA.SCellConfigAtt:     {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "SCell configuration attempts."}
+  VS.CA.SCellConfigSucc:    {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "Successful SCell configurations."}
+  VS.CA.SCellActRatio:      {std: vendor-style, scope: NRCellDU, method: GAUGE, unit: "%", desc: "Share of CA-capable UEs with an activated SCell."}
+
+  # ------------------------------------------------------------------ admission, licence, energy saving (vendor-style)
+  VS.AC.RrcRejLicense:      {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "RRC setups rejected because a licensed capacity (connected users) was reached."}
+  VS.AC.RrcRejOverload:     {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "RRC setups rejected by overload control (CU-CP CPU)."}
+  VS.AC.ThpLicenseCapTime:  {std: vendor-style, scope: GnbDu, method: CC, unit: s, desc: "Time the DU throughput licence cap was active."}
+  VS.ES.CellSleepTime:      {std: vendor-style, scope: NRCellDU, method: CC, unit: s, desc: "Time the cell was off by energy saving."}
+  VS.ES.WakeupFail:         {std: vendor-style, scope: NRCellDU, method: CC, unit: count, desc: "Energy-saving wake-up triggers that did not bring the cell back."}
+
+  # ------------------------------------------------------------------ slices (vendor-style; 28.552 per-SNSSAI variants above cover throughput)
+  VS.SLICE.PrbQuotaHitTime: {std: vendor-style, scope: NRCellDU, method: CC, unit: s, per: [snssai], desc: "Time a slice was at its PRB quota (RRM policy max)."}
+
+  # ------------------------------------------------------------------ interfaces (vendor-style)
+  VS.F1.LinkDownTime:       {std: vendor-style, scope: GnbDu, method: CC, unit: s, desc: "Time the F1-C SCTP association was down."}
+  VS.NG.LinkDownTime:       {std: vendor-style, scope: GnbCuCp, method: CC, unit: s, desc: "Time all NG-C associations were down."}
+  VS.XN.LinkDownTime:       {std: vendor-style, scope: GnbCuCp, method: CC, unit: s, desc: "Time an Xn-C association was down (summed over peers)."}
+  VS.SCTP.Retransmissions:  {std: vendor-style, scope: GnbCuCp, method: CC, unit: count, desc: "SCTP chunk retransmissions over all associations. Rises with transport loss."}
+  VS.FH.LateCPlanePkt:      {std: vendor-style, scope: RU, method: CC, unit: count, desc: "O-RAN 7.2 C-plane messages arriving after the reception window."}
+  VS.FH.LateUPlanePkt:      {std: vendor-style, scope: RU, method: CC, unit: count, desc: "O-RAN 7.2 U-plane packets arriving late."}
+  VS.FH.LostPkt:            {std: vendor-style, scope: RU, method: CC, unit: count, desc: "eCPRI sequence-number gaps."}
+
+  # ------------------------------------------------------------------ VoNR quality (vendor-style)
+  VS.VONR.JitterMean:       {std: vendor-style, scope: NRCellCU, method: GAUGE, unit: ms, desc: "Mean UL+DL jitter of 5QI 1 flows."}
+  VS.VONR.SilentCall:       {std: vendor-style, scope: NRCellCU, method: CC, unit: count, desc: "VoNR calls with one-way or no RTP for > 5 s."}
+
+  # ------------------------------------------------------------------ distractors: realistic counters that rarely matter for RCA
+  RRC.UECapEnquiry:         {std: "28.552 5.1.1.45", scope: NRCellCU, method: CC, unit: count, desc: "UE capability enquiries. Follows attaches."}
+  RRC.RelWithoutSuspendConfig: {std: "28.552 5.1.1.15.4", scope: NRCellCU, method: CC, unit: count, desc: "RRC releases to idle."}
+  RRC.WusScheduled:         {std: "28.552 5.1.1.39", scope: NRCellDU, method: CC, unit: count, desc: "Wake-up signal resources scheduled."}
+  RRC.SdtAttRach:           {std: "28.552 5.1.1.50.1", scope: NRCellCU, method: CC, unit: count, desc: "Small-data transmissions over RACH (mIoT)."}
+  RACH.PreambleRedCap:      {std: "28.552 5.1.1.52.1", scope: NRCellDU, method: CC, unit: count, desc: "RedCap PRACH attempts."}
+  DRB.PdcpReordDelayUl:     {std: "28.552 5.1.1.1.5", scope: GnbCuUp, method: GAUGE, unit: ms, desc: "UL PDCP reordering delay."}
+  DRB.RlcDelayUl:           {std: "28.552 5.1.1.1.4", scope: NRCellDU, method: GAUGE, unit: ms, desc: "UL RLC packet delay."}
+  RRU.PrbTotSdmDl:          {std: "28.552 5.1.1.2.13", scope: NRCellDU, method: GAUGE, unit: "%", desc: "SDM (MU-MIMO) PDSCH PRB usage."}
+  RRU.PrbTotSdmUl:          {std: "28.552 5.1.1.2.14", scope: NRCellDU, method: GAUGE, unit: "%", desc: "SDM PUSCH PRB usage."}
+  CARR.MUPDSCHRB:           {std: "28.552 5.1.1.30.1", scope: NRCellDU, method: DIST, unit: count, per: [bin6], desc: "PDSCH RBs per MU-MIMO layer count."}

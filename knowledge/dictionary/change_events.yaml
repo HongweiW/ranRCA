@@ -1,0 +1,26 @@
+# CM / change-log event types. Every event has: time, target object, actor (operator, SON, automation, vendor),
+# work-order id (planned) or none (unplanned), and the parameter values before and after when it is a configuration change.
+# typical_effect is a hint for the change-correlation tool: how soon a related KPI effect should appear after the change.
+version: 1
+events:
+  PARAM_CHANGE:          {desc: "A cell or gNB parameter changed (e.g. p0-NominalPUSCH, a3-Offset, TDD pattern, PRACH root sequence, PCI, maxNrofUE).", typical_effect: "next 1-2 ROPs", notes: "The most common root of silent degradation. The attribute name says which KPIs it can move (see cards)."}
+  NEIGHBOUR_CHANGE:      {desc: "A neighbour relation was added or removed (operator or ANR).", typical_effect: "next ROP"}
+  SW_UPGRADE:            {desc: "Software or firmware upgrade of a gNB, DU, CU or RU (with old and new versions).", typical_effect: "immediately (restart), then days (behaviour change)"}
+  SW_ROLLBACK:           {desc: "Software rolled back to the previous version.", typical_effect: immediately}
+  FEATURE_ACTIVATION:    {desc: "A feature switched on or off (e.g. energy saving, CA, MU-MIMO, a scheduler algorithm).", typical_effect: "next ROP to a few days"}
+  LICENSE_CHANGE:        {desc: "Licence capacity installed, expired or changed.", typical_effect: "next busy hour"}
+  RET_TILT_CHANGE:       {desc: "Electrical tilt command (operator, SON CCO).", typical_effect: "next ROP"}
+  HW_REPLACEMENT:        {desc: "A board, RU, antenna, feeder or rectifier replaced.", typical_effect: immediately}
+  SITE_INTEGRATION:      {desc: "New site or carrier brought on air.", typical_effect: "next ROP (neighbours see new PCIs, traffic shifts)"}
+  CELL_LOCK:             {desc: "Cell or carrier locked by an operator.", typical_effect: immediately}
+  CELL_UNLOCK:           {desc: "Cell unlocked.", typical_effect: immediately}
+  MAINTENANCE_WINDOW:    {desc: "Planned maintenance window opened or closed for a site (work order).", typical_effect: "during the window"}
+  SITE_VISIT:            {desc: "Field technician on site (door-open alarms expected).", typical_effect: "during the visit"}
+  TRANSPORT_CHANGE:      {desc: "Transport reconfiguration (routing, QoS, VLAN, MPLS path).", typical_effect: immediately}
+  K8S_DEPLOYMENT:        {desc: "CNF/VNF deployment, scaling or Helm upgrade on the edge cloud.", typical_effect: immediately}
+  K8S_POLICY_CHANGE:     {desc: "Network policy, resource quota or node configuration change on the edge cloud.", typical_effect: immediately}
+  CERT_RENEWAL:          {desc: "Certificate replaced.", typical_effect: immediately}
+  SLICE_POLICY_CHANGE:   {desc: "RRM policy or slice quota changed (rRMPolicyRatio, TS 28.541).", typical_effect: "next busy hour"}
+  SON_ACTION:            {desc: "SON function acted (MRO offset change, MLB offset change, ANR, CCO tilt, energy-saving sleep or wake).", typical_effect: "next 1-3 ROPs", notes: "SON changes are frequent and small. Most are harmless; one that oscillates is a root (RNX-013, RNX-027)."}
+  EXTERNAL_EVENT:        {desc: "A known external event (concert, sports match, holiday) from the event calendar.", typical_effect: "during the event"}
+  WEATHER:               {desc: "Weather record from the weather feed (rain rate, temperature, wind, humidity, ducting index).", typical_effect: "during the condition"}

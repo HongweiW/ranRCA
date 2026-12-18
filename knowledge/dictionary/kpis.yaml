@@ -1,0 +1,195 @@
+# Derived KPIs. The agent mostly reasons on KPIs and drops to the raw counters to localise.
+# formula: over counters in pm_counters.yaml (sub-counters summed unless named). std: TS 28.554 clause where one exists.
+# good: which direction is better. baseline: how the anomaly tools compare it (absolute or relative to the cell's own
+#   same-hour-of-week baseline).
+version: 1
+kpis:
+  cell_availability:
+    formula: "OEU.CellInServiceTotal / (OEU.CellInServiceTotal + OEU.CellOOSTimeTotal) * 100"
+    std: "28.554 6.4 (Availability)"
+    unit: "%"
+    good: high
+    baseline: absolute (target 100)
+    note: "Counters missing entirely for a ROP is different from availability 0: see RNX-029 (data gap) vs RAN-001 (site down)."
+  rrc_setup_sr:
+    formula: "RRC.ConnEstabSucc / RRC.ConnEstabAtt * 100"
+    unit: "%"
+    good: high
+    baseline: absolute (normal > 99)
+  rrc_fail_noreply_share:
+    formula: "RRC.ConnEstabFailCause.NoReply / sum(RRC.ConnEstabFailCause) * 100"
+    unit: "%"
+    good: n/a
+    note: "High = radio-side failure (UL cannot complete). Low with many failures = gNB rejects (admission, overload)."
+  ng_setup_sr:
+    formula: "UECNTX.ConnEstabSucc / UECNTX.ConnEstabAtt * 100"
+    unit: "%"
+    good: high
+    baseline: absolute (normal > 99.5)
+  drb_accessibility:
+    formula: "rrc_setup_sr * ng_setup_sr/100 * (DRB.EstabSucc / DRB.EstabAtt)"
+    std: "28.554 6.2.7 (Total DRB accessibility)"
+    unit: "%"
+    good: high
+    baseline: absolute (normal > 98.5)
+  drb_retainability:
+    formula: "DRB.RelActNbr / (DRB.SessionTime / 60)   # abnormal releases per minute of session"
+    std: "28.554 6.5 (Retainability)"
+    unit: "drops/min"
+    good: low
+    baseline: relative
+  vonr_drop_rate:
+    formula: "QF.RelActNbr.5QI1 / QF.EstabSuccNbr.5QI1 * 100"
+    unit: "%"
+    good: low
+    baseline: absolute (normal < 0.5)
+  vonr_setup_sr:
+    formula: "QF.EstabSuccNbr.5QI1 / QF.EstabAttNbr.5QI1 * 100"
+    unit: "%"
+    good: high
+  reestab_rate:
+    formula: "RRC.ReEstabAtt / RRC.ConnEstabSucc * 100"
+    unit: "%"
+    good: low
+    baseline: relative
+  ho_prep_sr:
+    formula: "MM.HoPrepInterSucc / MM.HoPrepInterReq * 100"
+    unit: "%"
+    good: high
+    note: "Prep failures point at the target (admission) or the interface (Xn), not at radio."
+  ho_exec_sr:
+    formula: "(MM.HoExeInterSucc + MM.HoExeIntraSucc) / (MM.HoExeInterReq + MM.HoExeIntraReq) * 100"
+    std: "28.554 6.6 (Mobility)"
+    unit: "%"
+    good: high
+    baseline: absolute (normal > 98)
+  ho_incoming_reject_rate:
+    formula: "MM.HoResAlloInterFail / MM.HoResAlloInterReq * 100"
+    unit: "%"
+    good: low
+  mro_failure_mix:
+    formula: "HO.IntraSys.TooEarly : HO.IntraSys.TooLate : HO.IntraSys.ToWrongCell"
+    unit: ratio
+    note: "Which MRO failure dominates says which incident: too late = coverage hole or missing neighbour; too early = overlap or wrong offsets; wrong cell = PCI confusion."
+  dl_ue_thp:
+    formula: "DRB.UEThpDl"
+    std: "28.554 6.3.6.3"
+    unit: "Mbit/s"
+    good: high
+    baseline: relative (same hour of week)
+  ul_ue_thp:
+    formula: "DRB.UEThpUl"
+    unit: "Mbit/s"
+    good: high
+    baseline: relative
+  dl_prb_util:
+    formula: "RRU.PrbUsedDl / RRU.PrbAvailDl * 100"
+    unit: "%"
+    good: n/a
+    note: "> 80 % at busy hour = congestion candidate. Use with RRC.ConnMean to tell more users vs heavier users."
+  ul_prb_util:
+    formula: "RRU.PrbUsedUl / RRU.PrbAvailUl * 100"
+    unit: "%"
+  ul_prb_availability:
+    formula: "RRU.PrbAvailUl / configured_ul_prbs * 100"
+    unit: "%"
+    good: high
+    note: "Below 100 % = PRBs blocked (interference blanking, configuration)."
+  cce_util:
+    formula: "RRU.CceTot"
+    unit: "%"
+    note: "> 85 % with VS.PDCCH.AllocFail rising = PDCCH blocking."
+  dl_bler_initial:
+    formula: "TB.IntialErrNbrDl / TB.TotNbrDlInitial * 100"
+    unit: "%"
+    good: low
+    baseline: absolute (link adaptation targets ~10)
+  ul_bler_initial:
+    formula: "TB.ErrNbrUlInitial / TB.TotNbrUlInit * 100"
+    unit: "%"
+    good: low
+    baseline: absolute (target ~10)
+  ul_residual_bler:
+    formula: "TB.ResidualErrNbrUl / TB.TotNbrUlInit * 100"
+    unit: "%"
+    good: low
+    note: "Above ~1 % = HARQ cannot recover; link adaptation is not keeping up (sudden interference, fronthaul loss, L1 overruns)."
+  dl_cqi_mean:
+    formula: "weighted mean of CARR.WBCQIDist bins"
+    unit: index
+    good: high
+    baseline: relative
+  ul_mcs_mean:
+    formula: "weighted mean of CARR.PUSCHMCSDist bins"
+    unit: index
+    good: high
+    baseline: relative
+  low_phr_share:
+    formula: "(L1M.PHR1.Bin0 + L1M.PHR1.Bin1) / sum(L1M.PHR1) * 100"
+    unit: "%"
+    note: "Share of UEs that are UL power-limited."
+  weak_rsrp_share:
+    formula: "(L1M.SS-RSRP.Bin0 + L1M.SS-RSRP.Bin1) / sum(L1M.SS-RSRP) * 100"
+    unit: "%"
+    note: "Share of samples below about -110 dBm."
+  far_ue_share:
+    formula: "(VS.TA.Dist.Bin4 + VS.TA.Dist.Bin5) / sum(VS.TA.Dist) * 100"
+    unit: "%"
+    note: "Share of UEs beyond 4 km: overshoot or covering for a dead neighbour."
+  rach_msg3_ratio:
+    formula: "VS.RACH.Msg3Recv / VS.RACH.Msg2Sent * 100"
+    unit: "%"
+    good: high
+    baseline: absolute (normal > 85)
+  rach_success:
+    formula: "VS.RACH.ContResSucc / (RACH.PreambleACell + RACH.PreambleBCell) * 100"
+    unit: "%"
+    good: high
+  rtwp_rise:
+    formula: "VS.UL.RTWP - baseline(VS.UL.RTWP)"
+    unit: dB
+    good: low
+  rx_branch_spread:
+    formula: "max(VS.UL.RTWPBranch) - min(VS.UL.RTWPBranch)"
+    unit: dB
+    good: low
+    baseline: absolute (normal < 3)
+  iot_narrowband_index:
+    formula: "VS.UL.IoTMax - median(VS.UL.IoTPrbGroup)"
+    unit: dB
+    note: "High (> 6 dB) = interference concentrated on a few PRB groups; near 0 with a high VS.UL.IoTMean = wideband."
+  iot_symbol_slope:
+    formula: "VS.UL.IoTSymbol.0 - VS.UL.IoTSymbol.3"
+    unit: dB
+    note: "> 3 dB with VS.UL.IoTGP high = remote interference (ducting)."
+  fh_late_rate:
+    formula: "(VS.FH.LateCPlanePkt + VS.FH.LateUPlanePkt + VS.FH.LostPkt) per ROP"
+    unit: count
+    good: low
+    baseline: absolute (normal ~0)
+  du_late_harq:
+    formula: "VS.HARQ.LateUl + VS.HARQ.LateDl + VS.L1.SlotOverrun"
+    unit: count
+    good: low
+    baseline: absolute (normal ~0)
+  n3_loss_rate:
+    formula: "GTP.InDataPktPacketLossN3gNB / packets received"
+    unit: ppm
+    good: low
+  paging_discard_rate:
+    formula: "PAG.DiscardedNbr / PAG.ReceivedNbr * 100"
+    unit: "%"
+    good: low
+  ca_config_sr:
+    formula: "VS.CA.SCellConfigSucc / VS.CA.SCellConfigAtt * 100"
+    unit: "%"
+    good: high
+  beam_switch_sr:
+    formula: "MR.IntrCellSuccSSBSwitch / MR.IntraCellSSBSwitchReq * 100"
+    unit: "%"
+    good: high
+  traffic_share_vs_neighbours:
+    formula: "RRC.ConnMean(cell) / sum(RRC.ConnMean(cell + first-tier neighbours))"
+    unit: ratio
+    baseline: relative
+    note: "Falls sharply while neighbours rise = cell lost coverage or went silent (sleeping cell, TX drop, tilt) and neighbours absorb its traffic."

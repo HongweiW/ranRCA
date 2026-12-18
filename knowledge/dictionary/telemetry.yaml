@@ -1,0 +1,62 @@
+# Infrastructure telemetry, 1-minute samples (aggregated to 15 min for joint analysis with PM).
+# scope: object in topology.md. normal: rough healthy range for the synthetic network.
+version: 1
+telemetry:
+  # ------------------------------------------------------------------ power plant
+  pwr.ac_input_voltage:      {scope: PowerPlant, unit: V, normal: "220-240 (0 = mains lost)", desc: "Mains input voltage."}
+  pwr.dc_bus_voltage:        {scope: PowerPlant, unit: V, normal: "53.5-54.5 float; 48-52 on battery; < 46 load shedding", desc: "DC bus voltage. Falls steadily while on battery."}
+  pwr.rectifier_ok_count:    {scope: PowerPlant, unit: count, normal: "= installed (e.g. 4)", desc: "Working rectifier modules."}
+  pwr.rectifier_load_pct:    {scope: PowerPlant, unit: "%", normal: "30-70", desc: "Rectifier load. Near 100 % after a module fails = the rest are overloaded."}
+  pwr.battery_current:       {scope: PowerPlant, unit: A, normal: "~0 or small charge (+); discharge (-)", desc: "Battery current. Negative = discharging."}
+  pwr.battery_soc_pct:       {scope: PowerPlant, unit: "%", normal: "100", desc: "Estimated state of charge."}
+  pwr.battery_temp:          {scope: PowerPlant, unit: degC, normal: "15-30", desc: "Battery temperature."}
+  pwr.generator_state:       {scope: PowerPlant, unit: enum, normal: "off", desc: "off / starting / running / failed."}
+  pwr.generator_fuel_pct:    {scope: PowerPlant, unit: "%", normal: "> 50", desc: "Generator fuel level."}
+  pwr.site_load_w:           {scope: PowerPlant, unit: W, normal: "follows traffic (2-6 kW)", desc: "Total site DC load. Drops in steps when loads are shed or radios go down."}
+  # ------------------------------------------------------------------ environment
+  env.shelter_temp:          {scope: Shelter, unit: degC, normal: "18-30", desc: "Shelter or cabinet air temperature."}
+  env.outdoor_temp:          {scope: Shelter, unit: degC, normal: "seasonal", desc: "Outdoor temperature (weather feed or sensor)."}
+  env.humidity_pct:          {scope: Shelter, unit: "%", normal: "20-70", desc: "Relative humidity."}
+  env.hvac_state:            {scope: Shelter, unit: enum, normal: "cooling/idle", desc: "off / idle / cooling / fault."}
+  env.hvac_power_w:          {scope: Shelter, unit: W, normal: "0-1500 cycling", desc: "HVAC power. Flat zero in summer = HVAC down."}
+  env.door_state:            {scope: Shelter, unit: enum, normal: closed, desc: "open / closed."}
+  env.water_sensor:          {scope: Shelter, unit: bool, normal: "false", desc: "Water detected."}
+  # ------------------------------------------------------------------ transport
+  trn.link_state:            {scope: TransportLink, unit: enum, normal: up, desc: "up / down."}
+  trn.link_util_pct:         {scope: TransportLink, unit: "%", normal: "follows traffic, < 70", desc: "Link utilisation."}
+  trn.packet_loss_pct:       {scope: TransportLink, unit: "%", normal: "< 0.01", desc: "Packet loss (TWAMP or Y.1731)."}
+  trn.latency_ms:            {scope: TransportLink, unit: ms, normal: "1-5 (site to hub)", desc: "One-way latency."}
+  trn.jitter_ms:             {scope: TransportLink, unit: ms, normal: "< 1", desc: "Delay variation."}
+  trn.crc_errors:            {scope: TransportLink, unit: count/min, normal: "0", desc: "Interface CRC errors."}
+  trn.mw_rsl_dbm:            {scope: TransportLink, unit: dBm, normal: "-35 to -50", desc: "Microwave received signal level (microwave links only). Drops with rain or misalignment."}
+  trn.mw_modulation:         {scope: TransportLink, unit: QAM order, normal: "1024-4096", desc: "Current adaptive modulation. Lower = less capacity."}
+  trn.router_cpu_pct:        {scope: Hub, unit: "%", normal: "< 50", desc: "Hub router control-plane CPU."}
+  trn.route_changes:         {scope: Hub, unit: count/min, normal: "0", desc: "Route or adjacency changes."}
+  # ------------------------------------------------------------------ fronthaul and timing
+  fh.one_way_delay_us:       {scope: RU, unit: us, normal: "< 100", desc: "Fronthaul one-way delay DU to RU."}
+  fh.delay_variation_us:     {scope: RU, unit: us, normal: "< 5", desc: "Fronthaul packet delay variation."}
+  sync.gnss_satellites:      {scope: SyncSource, unit: count, normal: "> 6", desc: "Satellites tracked."}
+  sync.state:                {scope: SyncSource, unit: enum, normal: locked, desc: "locked / holdover / freerun."}
+  sync.time_error_ns:        {scope: SyncSource, unit: ns, normal: "< 100 (TDD needs |TE| < 1500)", desc: "Absolute time error against UTC estimated by the clock."}
+  sync.ptp_clock_class:      {scope: SyncSource, unit: class, normal: "6", desc: "PTP clock class (6 = locked to PRTC; 7/140+ = holdover/degraded)."}
+  # ------------------------------------------------------------------ compute / vRAN
+  cmp.node_ready:            {scope: ComputeNode, unit: bool, normal: "true", desc: "K8s node Ready."}
+  cmp.node_cpu_pct:          {scope: ComputeNode, unit: "%", normal: "40-70 (vDU pinned cores near 100 is normal)", desc: "Node CPU utilisation, non-isolated cores."}
+  cmp.node_mem_pct:          {scope: ComputeNode, unit: "%", normal: "< 80", desc: "Node memory."}
+  cmp.node_disk_pct:         {scope: ComputeNode, unit: "%", normal: "< 80", desc: "Node disk use."}
+  cmp.vdu_l1_core_util_pct:  {scope: GnbDu, unit: "%", normal: "follows load, < 85", desc: "Utilisation of the cores pinned to L1/L2 processing."}
+  cmp.vdu_accel_errors:      {scope: GnbDu, unit: count/min, normal: "0", desc: "Inline accelerator (FEC/LDPC) errors."}
+  cmp.pod_restarts:          {scope: EdgeCloud, unit: count, per: "pod", normal: "0", desc: "Container restarts in the window."}
+  cmp.pod_phase:             {scope: EdgeCloud, unit: enum, per: "pod", normal: Running, desc: "Pending / Running / CrashLoopBackOff / ImagePullBackOff / Evicted."}
+  cmp.cucp_cpu_pct:          {scope: GnbCuCp, unit: "%", normal: "< 60", desc: "CU-CP CPU."}
+  cmp.cuup_cpu_pct:          {scope: GnbCuUp, unit: "%", normal: "< 70", desc: "CU-UP CPU."}
+  cmp.k8s_api_up:            {scope: EdgeCloud, unit: bool, normal: "true", desc: "Orchestrator API reachable."}
+  cmp.mesh_5xx_rate:         {scope: EdgeCloud, unit: "%", normal: "< 0.1", desc: "Error rate seen by the service mesh."}
+  cmp.cert_days_left:        {scope: GnbCuCp, unit: days, normal: "> 30", desc: "Days until the interface certificate expires."}
+  # ------------------------------------------------------------------ observability pipeline (to tell a data gap from an outage)
+  obs.pm_file_received:      {scope: GnbDu, unit: bool, normal: "true each ROP", desc: "Whether the ROP's PM file / KPM report reached the collector."}
+  obs.mgmt_link_up:          {scope: GnbDu, unit: bool, normal: "true", desc: "O1/OAM connection up (independent of traffic)."}
+  # ------------------------------------------------------------------ external feeds
+  ext.rain_rate_mmh:         {scope: Region, unit: mm/h, normal: "0", desc: "Rain rate from the weather feed."}
+  ext.ducting_index:         {scope: Region, unit: index, normal: "0-1", desc: "Tropospheric ducting forecast index (high on calm, warm, humid nights with temperature inversion)."}
+  ext.event_crowd:           {scope: Region, unit: persons, normal: "0", desc: "Expected attendance of a scheduled event near a site."}
