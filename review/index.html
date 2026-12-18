@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ranRCA knowledge review</title>
+<meta name="claude:search" content="A browsable review copy of a radio network root-cause knowledge base: incident cards, check cards, a layered cascade diagram and a table of hard boundaries between look-alike incidents. A reviewer searches and filters cards, reads each card's reading guide, follows cause and effect links, marks each card OK or needs change with a note, and copies the review as Markdown. Like a field manual or runbook browser with a review checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a0a0a,#e6f3ec);--mut:light-dark(#4b4b4b,#a3bfb1);
+--em:light-dark(#00a86b,#0c5a3d);--emink:light-dark(#000,#eafff4);--pk:light-dark(#ffd6e0,#3b1b25);--pkink:light-dark(#000,#ffe3ea);
+--rule:light-dark(#dcdcdc,#1c3b2e);--soft:light-dark(#f4f7f5,#0a2219);--hi:light-dark(#007a4d,#4fe0a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 14px}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.1;font-weight:800;margin:0 0 12px}
+h3{font-size:19px;margin:22px 0 6px}
+a{color:inherit}
+code{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--soft);padding:1px 4px;border-radius:3px}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:2px solid currentColor;background:transparent;border-radius:0;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+#top{background:var(--em);color:var(--emink)}
+#top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+#top p{max-width:62ch;margin:0 0 12px;font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0}
+.figs div{font-size:14px}.figs b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;font-weight:800}
+#layers{width:100%;height:auto;display:block}
+figure{margin:0}figcaption{font-size:14px;margin-top:6px}
+nav.scroll{display:flex;gap:4px;white-space:nowrap;border-bottom:2px solid var(--ink);background:var(--bg);padding:0 max(5vw,16px)}
+nav.scroll a{flex:none;padding:12px 12px;text-decoration:none;font-weight:600}
+nav.scroll a:hover{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+#browse .in{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+#side{display:flex;flex-direction:column;gap:10px}
+@media(min-width:900px){#side{position:sticky;top:64px;max-height:calc(100vh - 80px)}}
+#q{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--ink);background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 10px;font-size:14px;border-width:1.5px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#list{list-style:none;margin:0;padding:0;overflow-y:auto;border-top:2px solid var(--ink);flex:1;max-height:70vh}
+#list li button{display:grid;grid-template-columns:76px minmax(0,1fr) 16px;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);min-height:44px;padding:6px 4px;font-weight:400;font-size:15px}
+#list li button[aria-current=true]{background:var(--em);color:var(--emink)}
+#list .id{font-weight:800;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid currentColor}
+.dot.ok{background:var(--hi);border-color:var(--hi)}.dot.fix{background:#e0245e;border-color:#e0245e}
+#count{font-size:14px;color:var(--mut)}
+#card{min-height:60vh}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+.head h2{margin:0;flex-basis:100%}
+.tag{font-size:14px;border:1.5px solid currentColor;padding:1px 8px}
+.tag.root{background:var(--ink);color:var(--bg)}
+.meta{font-size:14px;color:var(--mut)}
+#nb{width:100%;height:auto;display:block;margin:6px 0 4px}
+#nb a{cursor:pointer}#nb a:hover rect{fill:var(--soft)}
+.conf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0 14px}
+.conf a{border:1.5px dashed currentColor;padding:2px 8px;text-decoration:none}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{border-bottom:2px solid var(--ink)}
+.md h1{display:none}.md h2{font-size:22px;margin:26px 0 8px;padding-top:10px;border-top:1px solid var(--rule)}
+.md li{margin:3px 0}.md p{max-width:75ch}
+.md a.ref{font-weight:600;text-decoration-color:var(--hi);text-decoration-thickness:2px}
+.rev{background:var(--pk);color:var(--pkink);padding:16px;margin:18px 0;display:grid;gap:10px}
+.rev .row{display:flex;flex-wrap:wrap;gap:8px}
+.rev button[aria-pressed=true]{background:var(--pkink);color:var(--pk)}
+.rev textarea{width:100%;min-height:88px;padding:8px;border:2px solid var(--pkink);background:var(--bg);color:var(--ink)}
+#bounds{background:var(--pk);color:var(--pkink)}
+#bounds table{background:var(--bg);color:var(--ink)}
+#bounds td a{font-weight:600}
+#review .bar{height:28px;border:2px solid var(--ink);margin:10px 0}
+#review .bar span{display:block;height:100%;background:var(--em)}
+#review .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#out{width:100%;min-height:160px;margin-top:10px;padding:10px;border:2px solid var(--ink);background:var(--soft);font:14px/1.4 ui-monospace,Menlo,monospace}
+#status{font-size:14px}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:860px){#top .in,#browse .in{grid-template-columns:minmax(0,1fr)}#list{max-height:40vh}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header id="top" class="band">
+ <div class="in">
+  <div>
+   <h1>ranRCA knowledge review</h1>
+   <p>Milestone 1 is complete: every incident in scope has an interpretable card that reads the counters, alarms, changes and telemetry behind its SOP, and the cards link into one cause and confusion map.</p>
+   <div class="figs" id="figs"><div><b>…</b>loading cards</div></div>
+   <p><strong>Your part:</strong> skim the hard boundaries below, open the cards in your own domain, mark each card OK or Needs change with a note, then copy the review and paste it back into the session.</p>
+  </div>
+  <figure>
+   <svg id="layers" viewBox="0 0 560 420" role="img" aria-label="Domains stacked from infrastructure to service, with the number of cause to effect links between them"></svg>
+   <figcaption>Causes flow down: infrastructure faults surface as RAN symptoms and then as service complaints. Numbers are cause → effect links between domains.</figcaption>
+  </figure>
+ </div>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#browse">Cards</a><a href="#bounds">Hard boundaries</a><a href="#review">Your review</a><a href="#about">How cards are built</a></nav>
+
+<section id="browse" class="band">
+ <div class="in">
+  <aside id="side">
+   <input id="q" type="search" placeholder="Search id, name, counter, alarm…" aria-label="Search cards">
+   <div class="chips" id="doms" aria-label="Domain filter"></div>
+   <div class="chips" id="stat" aria-label="Review filter"></div>
+   <div id="count"></div>
+   <ul id="list"></ul>
+  </aside>
+  <article id="card" aria-live="polite"><p>Loading cards…</p></article>
+ </div>
+</section>
+
+<section id="bounds" class="band">
+ <div class="in">
+  <h2>Hard boundaries: look-alikes across layers</h2>
+  <p>These incidents are confused across layers (e.g. a data gap looks like an outage, a DU overload looks like interference). Each card's “Telling it apart” table states the data test that separates them. These are the best places to spend review time.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Incident</th><th>Looks like</th><th>Layers</th></tr></thead><tbody id="btab"></tbody></table></div>
+ </div>
+</section>
+
+<section id="review" class="band">
+ <div class="in">
+  <h2>Your review</h2>
+  <p id="prog"></p>
+  <div class="bar"><span id="pbar" style="width:0"></span></div>
+  <div class="row">
+   <button id="copy" type="button">Copy review as Markdown</button>
+   <button id="show" type="button">Show text</button>
+   <span id="status" role="status"></span>
+  </div>
+  <textarea id="out" readonly hidden aria-label="Review as Markdown"></textarea>
+  <p class="meta">Marks and notes stay in this browser only. Copy them to share.</p>
+ </div>
+</section>
+
+<section id="about" class="band">
+ <div class="in">
+  <h2>How a card is built</h2>
+  <p>Each NOC SOP step is reversed into a reading guide: what to look at, how to read it, which outcome in the data matches each SOP outcome, and what that rules in or out. The front matter (signature, causes, effects, confused with) feeds the RCA engine's shortlist and grouping. ranRCA-added incidents (RNX) have no upstream SOP; their reading guide is the SOP and is exported in NeMo format.</p>
+  <p class="meta" id="prov"></p>
+  <footer>Generated from the repository's Markdown cards; edit the cards, not this page.</footer>
+ </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOMS = ['PWR','ENV','TRN','CMP','SIG','CORE','RAN','RNX','SVC','CHK'];
+const LAYER = {PWR:'Infrastructure',ENV:'Infrastructure',TRN:'Transport',CMP:'Compute',SIG:'Signalling / core',CORE:'Signalling / core',RAN:'RAN',RNX:'RAN',SVC:'Service'};
+const DNAME = {PWR:'Power',ENV:'Environment',TRN:'Transport',CMP:'Compute',SIG:'Signalling',CORE:'Core',RAN:'RAN (NeMo)',RNX:'RAN (added)',SVC:'Service entry',CHK:'Checks'};
+const KEY = 'ranrca-review-v1';
+let cards = [], byId = {}, state = {rev:{}, sel:null, q:'', dom:'', st:''};
+try { Object.assign(state.rev, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state.rev)); } catch (e) {} };
+const dom = id => id.split('-')[0];
+const IDRE = /\b((?:PWR|ENV|TRN|CMP|SIG|CORE|RAN|RNX|SVC)-\d{3}|CHK-[A-Z0-9-]*[A-Z0-9])\b/g;
+
+const renderer = new marked.Renderer();
+renderer.html = t => esc(typeof t === 'string' ? t : t.text);
+marked.use({renderer, gfm:true});
+const md = s => marked.parse(String(s).replace(/`[^`]*`|\b((?:PWR|ENV|TRN|CMP|SIG|CORE|RAN|RNX|SVC)-\d{3}|CHK-[A-Z0-9-]*[A-Z0-9])\b/g,
+  (m, id) => id && byId[id] ? `[${id}](#${id})` : m));
+
+function layers(){
+  const rows = [['Infrastructure',['PWR','ENV']],['Transport and compute',['TRN','CMP']],['Signalling and core boundary',['SIG','CORE']],['RAN',['RAN','RNX']],['Service entry',['SVC']]];
+  const W = 560, bh = 56, gap = 34, row = {};
+  rows.forEach(([, ds], i) => ds.forEach(d => row[d] = i));
+  const n = {}; cards.forEach(c => n[c.dom] = (n[c.dom]||0) + 1);
+  const cross = rows.map(() => 0);
+  cards.forEach(c => (c.effects||[]).forEach(e => { const a = row[c.dom], b = row[dom(e)]; for (let i = a; i < b; i++) cross[i]++; }));
+  let s = '<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>';
+  rows.forEach(([label, ds], i) => {
+    const y = i*(bh+gap), bw = (W - 8*(ds.length-1)) / ds.length;
+    ds.forEach((d, j) => {
+      const x = j*(bw+8);
+      s += `<a href="#${d}" data-dom="${d}"><rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>`;
+      s += `<text x="${x+12}" y="${y+24}" font-size="16" font-weight="800" fill="var(--ink)">${DNAME[d]}</text>`;
+      s += `<text x="${x+12}" y="${y+44}" font-size="13" fill="var(--mut)">${d} · ${n[d]||0} incidents</text></a>`;
+    });
+    if (i < rows.length-1) {
+      const y1 = y+bh+2, y2 = y+bh+gap-4, w = Math.min(2 + cross[i]/20, 7);
+      s += `<line x1="${W/2}" y1="${y1}" x2="${W/2}" y2="${y2}" stroke="currentColor" stroke-width="${w}" marker-end="url(#ah)"/>`;
+      s += `<text x="${W/2+w/2+10}" y="${y1+gap/2+2}" font-size="14" font-weight="800" fill="currentColor">${cross[i]} links cross</text>`;
+    }
+  });
+  $('#layers').setAttribute('viewBox', `0 0 ${W} ${rows.length*(bh+gap)-gap}`);
+  $('#layers').innerHTML = s;
+  $('#layers').addEventListener('click', e => { const a = e.target.closest('[data-dom]'); if (!a) return; e.preventDefault(); state.dom = a.dataset.dom; state.q = ''; $('#q').value = ''; chips(); list(); $('#browse').scrollIntoView(); });
+}
+
+function chips(){
+  $('#doms').innerHTML = ['', ...DOMS].map(d => `<button type="button" data-d="${d}" aria-pressed="${state.dom===d}">${d ? d : 'All'}</button>`).join('');
+  $('#stat').innerHTML = [['','Any status'],['todo','Not reviewed'],['ok','OK'],['fix','Needs change']].map(([k,l]) => `<button type="button" data-s="${k}" aria-pressed="${state.st===k}">${l}</button>`).join('');
+}
+
+function hay(c){ return [c.id, c.name, c.role, c.scope, c.source, JSON.stringify(c.evidence||{}), (c.signature||[]).map(x=>x.name).join(' ')].join(' ').toLowerCase(); }
+function shown(){
+  const q = state.q.trim().toLowerCase();
+  return cards.filter(c => (!state.dom || c.dom === state.dom) && (!q || c._h.includes(q) || (q.length > 3 && c.body.toLowerCase().includes(q)))
+    && (!state.st || (state.st === 'todo' ? !state.rev[c.id]?.v : state.rev[c.id]?.v === state.st)));
+}
+function list(){
+  const s = shown();
+  $('#count').textContent = `${s.length} of ${cards.length} cards`;
+  $('#list').innerHTML = s.map(c => `<li><button type="button" data-id="${esc(c.id)}" aria-current="${c.id===state.sel}"><span class="id">${esc(c.id)}</span><span>${esc(c.name)}</span><span class="dot ${esc(state.rev[c.id]?.v||'')}" title="${esc(state.rev[c.id]?.v||'not reviewed')}"></span></button></li>`).join('');
+}
+
+function nbSvg(c){
+  const L = c.causes||[], R = c.effects||[], n = Math.max(L.length, R.length, 1);
+  const W = 760, bw = 230, cw = 270, bh = 30, g = 8, H = Math.max(n*(bh+g)+g, 90), cx = (W-cw)/2, cy = H/2-24;
+  const box = (id, x, y, main) => {
+    const k = byId[id], full = id + ' ' + (k ? k.name : ''), max = main ? 27 : 29, label = esc(full.length > max ? full.slice(0, max-1) + '…' : full), w = main ? cw : bw;
+    return `<a href="#${esc(id)}"><title>${esc(full)}</title><rect x="${x}" y="${y}" width="${w}" height="${main?48:bh}" fill="${main?'var(--em)':'var(--bg)'}" stroke="currentColor" stroke-width="${main?2:1.2}"/><text x="${x+10}" y="${y+(main?29:20)}" font-size="${main?15:13}" font-weight="${main?800:400}" fill="${main?'var(--emink)':'var(--ink)'}">${label}</text></a>`;
+  };
+  let s = `<defs><marker id="nh" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>`;
+  const col = (arr) => { const top = (H - arr.length*(bh+g) + g)/2; return arr.map((_, i) => top + i*(bh+g)); };
+  const yl = col(L), yr = col(R);
+  L.forEach((id, i) => { s += `<line x1="${bw}" y1="${yl[i]+bh/2}" x2="${cx-2}" y2="${cy+24}" stroke="currentColor" opacity=".5" marker-end="url(#nh)"/>` + box(id, 0, yl[i]); });
+  R.forEach((id, i) => { s += `<line x1="${cx+cw}" y1="${cy+24}" x2="${W-bw-2}" y2="${yr[i]+bh/2}" stroke="currentColor" opacity=".5" marker-end="url(#nh)"/>` + box(id, W-bw, yr[i]); });
+  s += box(c.id, cx, cy, true);
+  s += `<text x="0" y="${H+16}" font-size="13" fill="var(--mut)">Caused by</text><text x="${W}" y="${H+16}" font-size="13" text-anchor="end" fill="var(--mut)">Leads to</text>`;
+  return `<svg id="nb" viewBox="0 0 ${W} ${H+22}" role="img" aria-label="${esc(c.id)} is caused by ${esc(L.join(', ')||'nothing listed')} and leads to ${esc(R.join(', ')||'nothing listed')}">${s}</svg>`;
+}
+
+function show(id){
+  const c = byId[id]; if (!c) return;
+  state.sel = id;
+  const r = state.rev[id] || {};
+  let h = `<div class="head"><h2>${esc(c.id)} ${esc(c.name)}</h2><span class="tag ${c.role==='root'?'root':''}">${esc(c.role)}</span><span class="tag">${esc(DNAME[c.dom]||c.dom)}</span>`;
+  if (c.scope) h += `<span class="meta">scope ${esc(c.scope)}</span>`;
+  if (c.source) h += `<span class="meta">source ${esc(c.source)}</span>`;
+  if (c.thin) h += `<span class="meta">thin boundary card</span>`;
+  h += `</div>`;
+  if (c.kind === 'incident') {
+    h += nbSvg(c);
+    if ((c.confused_with||[]).length) h += `<div class="conf"><span>Confused with</span>${c.confused_with.map(x => `<a href="#${esc(x)}">${esc(x)} ${esc(byId[x]?.name||'')}</a>`).join('')}</div>`;
+    if ((c.signature||[]).length) h += `<h3>Signature (used by the shortlist tool)</h3><div class="scroll"><table><thead><tr><th>Evidence</th><th>Expected</th></tr></thead><tbody>${c.signature.map(s => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.expect)}</td></tr>`).join('')}</tbody></table></div>`;
+  } else {
+    if (c.inputs) h += `<p class="meta">Inputs: ${esc([].concat(c.inputs).join(', '))}</p>`;
+    if (c.used_by) h += `<p class="meta">Used by: ${[].concat(c.used_by).map(x => `<a href="#${esc(x)}">${esc(x)}</a>`).join(', ')}</p>`;
+  }
+  h += `<div class="rev"><strong>Your review of ${esc(c.id)}</strong><div class="row">
+    <button type="button" data-v="ok" aria-pressed="${r.v==='ok'}">OK</button>
+    <button type="button" data-v="fix" aria-pressed="${r.v==='fix'}">Needs change</button>
+    <button type="button" data-v="" aria-pressed="false">Clear</button></div>
+    <textarea id="note" placeholder="What is wrong or missing? (optional)" aria-label="Note on ${esc(c.id)}">${esc(r.n||'')}</textarea></div>`;
+  h += `<div class="md">${md(c.body)}</div>`;
+  $('#card').innerHTML = h;
+  $('#card').querySelectorAll('.md a[href^="#"]').forEach(a => a.classList.add('ref'));
+  list(); prog();
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+}
+
+function bounds(){
+  const seen = new Set(), rows = [];
+  cards.forEach(c => (c.confused_with||[]).forEach(o => {
+    const k = [c.id, o].sort().join('|');
+    if (seen.has(k) || !byId[o] || LAYER[c.dom] === LAYER[byId[o].dom]) return;
+    seen.add(k); rows.push([c, byId[o]]);
+  }));
+  rows.sort((a, b) => (a[0].id+a[1].id).localeCompare(b[0].id+b[1].id));
+  $('#btab').innerHTML = rows.map(([a, b]) => `<tr><td><a href="#${esc(a.id)}">${esc(a.id)}</a> ${esc(a.name)}</td><td><a href="#${esc(b.id)}">${esc(b.id)}</a> ${esc(b.name)}</td><td>${esc(LAYER[a.dom])} / ${esc(LAYER[b.dom])}</td></tr>`).join('');
+}
+
+function reviewMd(){
+  const done = cards.filter(c => state.rev[c.id]?.v || state.rev[c.id]?.n);
+  const L = ['# ranRCA card review', '', `${done.filter(c=>state.rev[c.id]?.v==='ok').length} OK, ${done.filter(c=>state.rev[c.id]?.v==='fix').length} need change, ${cards.length-done.length} not reviewed.`, ''];
+  const fix = done.filter(c => state.rev[c.id]?.v === 'fix'), other = done.filter(c => state.rev[c.id]?.v !== 'fix');
+  if (fix.length) { L.push('## Needs change', ''); fix.forEach(c => L.push(`- **${c.id} ${c.name}**: ${state.rev[c.id].n || '(no note)'}`)); L.push(''); }
+  if (other.length) { L.push('## OK / notes', ''); other.forEach(c => L.push(`- ${c.id} ${c.name}: ${state.rev[c.id].v==='ok'?'OK':'no mark'}${state.rev[c.id].n ? ' — ' + state.rev[c.id].n : ''}`)); }
+  return L.join('\n');
+}
+function prog(){
+  const n = cards.filter(c => state.rev[c.id]?.v).length;
+  $('#prog').textContent = `${n} of ${cards.length} cards marked (${cards.filter(c=>state.rev[c.id]?.v==='fix').length} need change).`;
+  $('#pbar').style.width = (cards.length ? 100*n/cards.length : 0) + '%';
+  if (!$('#out').hidden) $('#out').value = reviewMd();
+}
+
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (byId[h]) { show(h); if (document.activeElement?.closest?.('#list') == null) $('#card').scrollIntoView({block:'start'}); }
+  else if (DOMS.includes(h)) { state.dom = h; chips(); list(); }
+}
+
+$('#q').addEventListener('input', e => { state.q = e.target.value; list(); });
+$('#doms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.dom = b.dataset.d; chips(); list(); });
+$('#stat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.st = b.dataset.s; chips(); list(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.id); });
+$('#card').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (b) { const id = state.sel, r = state.rev[id] || {}; r.v = b.dataset.v; state.rev[id] = r; save(); show(id); snap(); return; }
+  const a = e.target.closest('a[href^="#"]');
+  if (a && byId[a.getAttribute('href').slice(1)]) { e.preventDefault(); show(a.getAttribute('href').slice(1)); $('#card').scrollIntoView({block:'start'}); }
+});
+$('#card').addEventListener('input', e => { if (e.target.id === 'note') { const id = state.sel, r = state.rev[id] || {}; r.n = e.target.value; state.rev[id] = r; save(); snap(); prog(); } });
+$('#copy').addEventListener('click', async () => {
+  const t = reviewMd();
+  try { await navigator.clipboard.writeText(t); $('#status').textContent = 'Copied. Paste it into the session.'; }
+  catch (e) { $('#out').hidden = false; $('#out').value = t; $('#out').select(); $('#status').textContent = 'Copy was blocked; the text is selected below.'; }
+});
+$('#show').addEventListener('click', () => { $('#out').hidden = !$('#out').hidden; prog(); });
+addEventListener('hashchange', route);
+addEventListener('claude:export', e => e.detail.setRows('#list', cards.map(c => ({ID: c.id, Name: c.name, Role: c.role, Domain: c.dom, Review: state.rev[c.id]?.v || '', Note: state.rev[c.id]?.n || ''}))));
+const snap = () => window.claude?.hot?.snapshot?.(() => ({rev: state.rev, sel: state.sel}));
+
+async function start(saved){
+  if (saved?.rev) Object.assign(state.rev, saved.rev);
+  try {
+    const [cr, mr] = await Promise.all([fetch('cards.json'), fetch('meta.json')]);
+    cards = await cr.json();
+    const meta = await mr.json();
+    cards.forEach(c => { c.dom = c.kind === 'check' ? 'CHK' : dom(c.id); byId[c.id] = c; c._h = hay(c); });
+    cards.sort((a, b) => DOMS.indexOf(a.dom) - DOMS.indexOf(b.dom) || a.id.localeCompare(b.id));
+    const inc = cards.filter(c => c.kind === 'incident');
+    const links = inc.reduce((s, c) => s + (c.effects||[]).length, 0);
+    const conf = inc.reduce((s, c) => s + (c.confused_with||[]).length, 0) / 2;
+    $('#figs').innerHTML = [[inc.length,'incident cards'],[links,'cause → effect links'],[conf,'confusable pairs'],[cards.length-inc.length,'check cards'],[meta.per_cell,'PM counters per cell']].map(([v,l]) => `<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+    $('#prov').textContent = `Built ${meta.built} from commit ${meta.commit}. Dictionary: ${meta.counters} PM measurements (${meta.per_cell} per cell, ${meta.per_node} per node after sub-counter expansion), ${meta.kpis} KPIs, ${meta.alarms} alarms, ${meta.changes} change types, ${meta.telemetry} telemetry series. Deferred: ${meta.deferred}.`;
+    layers(); chips(); bounds();
+    const h = decodeURIComponent(location.hash.slice(1));
+    show(byId[h] ? h : (saved?.sel && byId[saved.sel] ? saved.sel : 'RNX-001'));
+    if (DOMS.includes(h)) route();
+  } catch (e) {
+    $('#card').innerHTML = `<p>Could not load the cards (${esc(e.message)}).</p>`;
+  }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
