@@ -1,0 +1,2804 @@
+[
+ {
+  "scenario": "S1",
+  "mode": "bare",
+  "run": 0,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-015",
+   "RAN-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019",
+   "RAN-020"
+  ],
+  "prompt_tokens": 2455,
+  "completion_tokens": 695,
+  "seconds": 4.3,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB (baseline < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.IoTLoadCorr 0.08 (low)",
+      "ul_bler_initial 21 % vs 9 %",
+      "ul_mcs_mean 11.2 vs 17.5",
+      "ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 %"
+     ]
+    },
+    {
+     "incident": "RAN-015",
+     "probable_cause": "Cell overshooting",
+     "confidence": 0.8,
+     "evidence": [
+      "RX_HIGH_RTWP raised at 09:40 on S12-n78-B",
+      "IoTPrbGroup group 7 elevated on co\u2011site S12-n78-A (7.9 dB)",
+      "IoT narrowband index high only on this cell"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.6,
+     "evidence": [
+      "No other root explains the observed symptom pattern",
+      "All other co\u2011sites and neighbours remain normal"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S12-n78-B",
+     "because": "UL interference causing congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B",
+     "because": "UL interference degrading handover success"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S12-n78-B",
+     "because": "Low PRB availability due to interference"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S12-n78-B",
+     "because": "Throughput loss from interference"
+    },
+    {
+     "incident": "RAN-020",
+     "where": "S12-n78-B",
+     "because": "Massive MIMO array fault secondary to interference"
+    }
+   ],
+   "summary": "The root cause is external narrowband UL interference (RAN-003) that triggered UL congestion, high RTWP, and handover failures on S12-n78-B. These symptoms propagated to related incidents such as congestion, handover failures, and PRB exhaustion."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "bare",
+  "run": 1,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-015",
+   "RAN-001"
+  ],
+  "grouped": [
+   "RAN-002",
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019"
+  ],
+  "prompt_tokens": 2455,
+  "completion_tokens": 862,
+  "seconds": 5.2,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.94,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "ul_bler_initial 21 % vs 9 %; ul_mcs_mean 11.2 vs 17.5; ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 % (rrc_setup_sr 98.1 % vs 99.6 %)"
+     ]
+    },
+    {
+     "incident": "RAN-015",
+     "probable_cause": "Cell overshooting",
+     "confidence": 0.81,
+     "evidence": [
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline all < 1 dB)",
+      "Co-sited S12-n78-A shows VS.UL.IoTPrbGroup group 7 at 7.9 dB (baseline < 1), mild",
+      "IoT narrowband index elevated only on this cell"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.68,
+     "evidence": [
+      "RX_HIGH_RTWP alarm raised at 09:40 on S12-n78-B",
+      "No changes reported 24 h before onset",
+      "Sync.state locked at S12 and neighbours"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S12-n78-B",
+     "because": "UL interference causing high UL IoT and PRB group power"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B",
+     "because": "High UL BLER and low UL throughput due to interference and overload"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S12-n78-B",
+     "because": "Low PRB availability resulting from interference consuming PRB groups"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S12-n78-B",
+     "because": "High RRC failure share observed as symptom of interference"
+    },
+    {
+     "incident": "RAN-002",
+     "where": "S12-n78-B",
+     "because": "Sector outage implied by high RTWP and possible loss of UL coverage"
+    }
+   ],
+   "summary": "The root cause is external narrowband UL interference (RAN-003) that raised UL IoT and PRB group power, leading to congestion, high BLER, and RRC failures on S12-n78-B. This interference also triggered secondary symptoms such as cell overshooting (RAN-015) and related symptom incidents."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "bare",
+  "run": 2,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-004",
+   "RAN-005"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006"
+  ],
+  "prompt_tokens": 2455,
+  "completion_tokens": 729,
+  "seconds": 4.4,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external/narrowband)",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB (baseline <1 dB)",
+      "iot_narrowband_index 17.3 dB vs baseline 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB (elevated)",
+      "ul_bler_initial 21% vs baseline 9% and ul_mcs_mean 11.2 vs 17.5",
+      "rrc_fail_noreply_share 78% vs 41% (RRC setup failure)",
+      "RX_HIGH_RTWP alarm raised at 09:40",
+      "iot_symbol_slope normal, VS.UL.IoTGP normal"
+     ]
+    },
+    {
+     "incident": "RAN-004",
+     "probable_cause": "High RTWP (wideband)",
+     "confidence": 0.85,
+     "evidence": [
+      "RX_HIGH_RTWP alarm raised at 09:40",
+      "VS.UL.IoTLoadCorr low (0.08) indicating poor correlation",
+      "High UL interference causing increased RTWP"
+     ]
+    },
+    {
+     "incident": "RAN-005",
+     "probable_cause": "Cell congestion",
+     "confidence": 0.75,
+     "evidence": [
+      "ul_ue_thp 6.1 Mbit/s vs baseline 14.8 Mbit/s (-59%)",
+      "ul_bler_initial 21% vs baseline 9% (higher block failures)",
+      "High RRC fail share (78% vs 41%) indicating overload",
+      "IoT metrics show disproportionate load on PRB groups 6 and 7"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S12-n78-B sector",
+     "because": "UL interference on PRB groups 6 and 7 causing high UL load and congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B sector",
+     "because": "High RRC failure share (78%) due to UL interference and congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B sector",
+     "because": "High RTWP and noise floor degrading UL performance"
+    }
+   ],
+   "summary": "The root cause is external UL interference (RAN-003) detected on S12-n78-B, leading to high RTWP (RAN-004) and cell congestion (RAN-005) that manifest as RRC failures and throughput loss. These symptoms collectively degrade service quality, evidenced by elevated noise floor, PRB group overload, and increased RRC failure rate."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "cards",
+  "run": 0,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-004",
+   "RNX-025"
+  ],
+  "grouped": [
+   "RAN-006",
+   "RAN-019",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13876,
+  "completion_tokens": 741,
+  "seconds": 4.9,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15",
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB; other groups < 1 dB",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+      "rx_branch_spread 0.8 dB (normal)",
+      "iot_symbol_slope 0.3 dB (normal)",
+      "VS.UL.IoTLoadCorr 0.08 (low)",
+      "UL KPIs degraded (ul_bler_initial up, ul_mcs_mean down, ul_ue_thp down, rrc_fail_noreply_share up)",
+      "DL metrics normal",
+      "IoT constant across day/night, not correlated with own DL load"
+     ]
+    },
+    {
+     "incident": "RAN-004",
+     "probable_cause": "High wideband RTWP",
+     "confidence": 0.7,
+     "evidence": [
+      "RX_HIGH_RTWP alarm raised at 09:40",
+      "High RTWP could indicate wideband interference or overload",
+      "UL KPI degradation present"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Network slice SLA breach / quota exhaustion",
+     "confidence": 0.55,
+     "evidence": [
+      "Possible traffic surge causing slice quota issue",
+      "Neighbour absorption not observed",
+      "No external event detected"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B",
+     "because": "UL BLER up and UL MCS down causing handover failures"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S12-n78-B",
+     "because": "VoNR UL packet loss due to UL BLER increase"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S12-n78-B",
+     "because": "Coverage complaints from users unable to connect to the affected cell"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S12-n78-B",
+     "because": "Dropped calls linked to UL failures and neighbour congestion"
+    }
+   ],
+   "summary": "External narrowband interference on PRB groups 6 and 7 raises UL IoT by 3.7 dB, degrading UL BLER, MCS and RRC success, leading to UL throughput loss and increased handover failures. Neighbour cells absorb the displaced traffic, causing congestion and coverage complaints."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "cards",
+  "run": 1,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-003"
+  ],
+  "grouped": [
+   "RAN-006",
+   "RAN-019",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13876,
+  "completion_tokens": 933,
+  "seconds": 5.7,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs baseline 0.4 dB (+3.7 dB) constant day and night",
+      "IoT confined to PRB groups 6 and 7 (17.8 dB, 15.2 dB) while other groups near baseline",
+      "iot_narrowband_index 17.3 dB vs baseline 0.5 dB",
+      "VS.UL.NoiseFloor normal (-119.6 dBm/PRB)",
+      "rx_branch_spread normal (0.8 dB)",
+      "iot_symbol_slope normal (0.3 dB), VS.UL.IoTGP normal",
+      "VS.UL.IoTLoadCorr low (0.08), IoT unchanged across load cycle",
+      "UL KPIs degraded: ul_bler_initial up, ul_mcs_mean down, ul_ue_thp down, rrc_fail_noreply_share up",
+      "DL metrics normal (dl_cqi_mean, dl_bler_initial, dl_ue_thp baseline)",
+      "No change events or TDD/sync changes reported",
+      "Neighbour cells show normal IoT except co\u2011site S12\u2011n78\u2011A mild rise on same PRB group"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM interference",
+     "confidence": 0.8,
+     "evidence": [
+      "UL interference pattern constant and not correlated with DL load (IoTLoadCorr 0.08)",
+      "IoT rise confined to specific PRB groups, not following cell's own load",
+      "UL KPI degradation present, but PIM would typically show IoTLoadCorr > 0.6",
+      "No evidence of load\u2011driven IoT increase; however, interference is narrowband and external\u2011like"
+     ]
+    },
+    {
+     "incident": "RNX-003",
+     "probable_cause": "TDD remote interference / atmospheric ducting",
+     "confidence": 0.7,
+     "evidence": [
+      "IoT rise confined to narrow PRB groups, but no slope or guard\u2011period energy observed",
+      "No neighbour TDD parameter change or sync loss reported",
+      "Pattern matches external narrowband source rather than ducting; still possible but less likely"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B (sector B, n78 band)",
+     "because": "UL BLER increase and RRC failure share caused by UL interference"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S12-n78-B (sector B, n78 band)",
+     "because": "UL throughput drop leads to VoNR quality complaints"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S12-n78-B",
+     "because": "Coverage complaints arise from loss of UL connectivity due to interference"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S12-n78-B",
+     "because": "Dropped call rate increases as UEs experience UL failures"
+    }
+   ],
+   "summary": "The primary root is RAN-003, an external narrowband uplink interference affecting PRB groups 6 and 7, which raises UL IoT and degrades UL KPIs, leading to higher RRC failure and throughput loss. This interference manifests as a constant narrowband rise across the cell, with normal noise floor and balanced RX branches, and is not driven by internal load, making it the most probable cause. Consequently, related symptoms such as increased handover failures, VoNR quality issues, coverage complaints, and dropped calls are grouped under this root."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S1",
+  "mode": "cards",
+  "run": 2,
+  "truth": {
+   "root": "RAN-003",
+   "cause": "External narrowband transmitter",
+   "group": [
+    "SVC-002"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.0,
+  "roots": [
+   "RAN-003",
+   "RAN-004",
+   "RNX-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13876,
+  "completion_tokens": 958,
+  "seconds": 5.8,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean 4.1 dB vs 0.4 dB (+3.7 dB) from 09:15, constant day and night",
+      "VS.UL.IoTPrbGroup groups 6 and 7 at 17.8 and 15.2 dB; other 8 groups 0.2-0.6 dB (baseline < 1 dB)",
+      "iot_narrowband_index 17.3 dB vs 0.5 dB",
+      "VS.UL.NoiseFloor -119.6 dBm/PRB vs -119.8 (normal)",
+      "rx_branch_spread 0.8 dB (normal)",
+      "iot_symbol_slope 0.3 dB (normal); VS.UL.IoTGP normal",
+      "VS.UL.IoTLoadCorr 0.08 (low); IoT unchanged between 03:00 and 18:00",
+      "ul_bler_initial 21 % vs 9 %, ul_mcs_mean 11.2 vs 17.5, ul_ue_thp 6.1 vs 14.8 Mbit/s (-59 %)",
+      "rrc_fail_noreply_share 78 % vs 41 %",
+      "RX_HIGH_RTWP alarm raised at 09:40",
+      "Neighbour S12-n78-A shows mild IoT rise on group 7, other neighbours normal",
+      "No change events logged on cell or neighbours",
+      "Sync.state locked, ext.ducting_index 0.2"
+     ]
+    },
+    {
+     "incident": "RAN-004",
+     "probable_cause": "Wideband RTWP rise",
+     "confidence": 0.78,
+     "evidence": [
+      "RX_HIGH_RTWP alarm raised at 09:40",
+      "RTWP rise observed on UL but not detailed in summary",
+      "IoT narrowband pattern not dominant, could be wideband component",
+      "Potential contribution from high RTWP affecting UL performance"
+     ]
+    },
+    {
+     "incident": "RNX-001",
+     "probable_cause": "Sleeping cell (no traffic)",
+     "confidence": 0.65,
+     "evidence": [
+      "Traffic collapse not observed; RRC.ConnMean and traffic_share_vs_neighbours normal",
+      "Neighbour cells show no absorption of traffic",
+      "Cell remains in service with 100% availability",
+      "Counters present with near-zero values, not missing",
+      "No evidence of traffic displacement to neighbours"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S12-n78-B",
+     "because": "UL interference raises BLER and reduces MCS, causing UL throughput loss"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S12-n78-B",
+     "because": "UL throughput loss leads to higher handover failure rate"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S12-n78-B",
+     "because": "Coverage complaints arise from degraded UL performance of the affected cell"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S12-n78-B",
+     "because": "Dropped call complaints result from UL failures and handover issues"
+    }
+   ],
+   "summary": "An external narrowband transmitter is injecting interference into a few uplink PRBs of cell S12-n78-B, raising UL IoT and causing a sharp increase in BLER, MCS drop, and throughput loss. This interference also drives higher handover failures and congestion in neighbouring cells. No power, hardware, or configuration changes were detected, confirming the root cause as RAN-003."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "bare",
+  "run": 0,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RAN-007",
+   "RAN-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2382,
+  "completion_tokens": 560,
+  "seconds": 3.5,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "failed software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned)",
+      "DU_RESTART on S07 DU at 02:21 (cleared 02:26)",
+      "Onset of anomalies at 02:30 aligns with upgrade window"
+     ]
+    },
+    {
+     "incident": "RAN-007",
+     "probable_cause": "VSWR fault",
+     "confidence": 0.85,
+     "evidence": [
+      "CARR.MeanTxPwr dropped to 36.2 dBm (baseline 43.5 dBm)",
+      "Tx power drop / PA degradation often linked to VSWR issues",
+      "Power level anomaly observed from 02:30"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "cell site down",
+     "confidence": 0.75,
+     "evidence": [
+      "RRC.ConnEstabAtt fell 99% to 0-3 per ROP",
+      "RACH.PreambleACell near zero",
+      "Cell congestion symptom indicates site effectively down"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-A",
+     "because": "RRC.ConnEstabAtt and RACH.PreambleACell collapsed"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-A",
+     "because": "MM.HoResAlloInterFail increased and neighbour handover prep dropped"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S07-n78-A",
+     "because": "DRB.PdcpSduVolumeDL near zero and traffic share dropped"
+    }
+   ],
+   "summary": "The root cause is a failed software upgrade on the S07 DU, triggering a DU restart that led to cell site downtime and severe RRC/RACH failures. This explains the abrupt drop in connection attempts, zero traffic, and neighbour handover issues observed from 02:30 onward."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "bare",
+  "run": 1,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RAN-003",
+   "RAN-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2382,
+  "completion_tokens": 1163,
+  "seconds": 7.0,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "Failed software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+      "DU_RESTART on S07 DU at 02:21 (cleared 02:26)",
+      "RRC.ConnEstabAtt drops from 410 to 0-3 (-99 %)",
+      "RACH.PreambleACell drops from 520 to 0-2 (-99.6 %)",
+      "RRC.ConnMean drops from 38 to 0.1 (-99.7 %)",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "CARR.MeanTxPwr flat at 36.2 dBm since 02:30 (baseline 41.0 dBm at night)",
+      "MM.HoPrepInterReq from neighbours drops to 0 since 02:30 (baseline 120-300 per ROP)",
+      "MM.HoResAlloInterFail 4.1 % vs 0.3 % on neighbour",
+      "Cell_availability 100 % (no CELL_OUT_OF_SERVICE alarm)",
+      "Power and transport normal at S07"
+     ]
+    },
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.85,
+     "evidence": [
+      "CARR.MeanTxPwr 36.2 dBm vs baseline 41.0 dBm at night, flat since 02:30",
+      "RACH.PreambleACell near 0",
+      "RRC.ConnEstabAtt near 0",
+      "RRC.ConnMean near 0",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "Neighbour cells show increased load (dl_prb_util 88 % vs 63 %)",
+      "MM.HoPrepInterReq drops to 0",
+      "MM.HoResAlloInterFail 4.1 % vs 0.3 % on neighbour",
+      "No CELL_OUT_OF_SERVICE or RU alarms",
+      "Power and transport normal at S07"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.75,
+     "evidence": [
+      "DU_RESTART on S07 DU at 02:21 (cleared 02:26)",
+      "RRC.ConnEstabAtt drops from 410 to 0-3 (-99 %)",
+      "RACH.PreambleACell drops from 520 to 0-2 (-99.6 %)",
+      "RRC.ConnMean drops from 38 to 0.1 (-99.7 %)",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19",
+      "CARR.MeanTxPwr flat at 36.2 dBm since 02:30",
+      "MM.HoPrepInterReq drops to 0",
+      "MM.HoResAlloInterFail 4.1 % vs 0.3 % on neighbour",
+      "No CELL_OUT_OF_SERVICE alarm",
+      "Power and transport normal at S07"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-A",
+     "because": "Cell congestion caused by failed software upgrade leading to DU restart and loss of RRC connections"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-A",
+     "because": "High handover failure rate due to missing neighbour relations and failed handover preparation (MM.HoPrepInterReq 0) after DU restart"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S07-n78-A",
+     "because": "Low PRB availability resulting from loss of UL resources and interference after DU restart and failed software upgrade"
+    }
+   ],
+   "summary": "The root cause is a failed software upgrade on the S07 DU that triggered a restart at 02:21, causing a cascade of RRC and RACH failures that led to severe cell congestion and neighbour handover issues. This explains the abrupt drop in connection attempts, throughput, and neighbour interaction metrics observed from 02:30 onward."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "bare",
+  "run": 2,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RAN-007",
+   "RAN-003"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2382,
+  "completion_tokens": 730,
+  "seconds": 4.4,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "Failed software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+      "DU_RESTART on S07 DU at 02:21 (cleared 02:26)",
+      "Anomalies started at 02:30, coinciding with upgrade window"
+     ]
+    },
+    {
+     "incident": "RAN-007",
+     "probable_cause": "VSWR fault",
+     "confidence": 0.85,
+     "evidence": [
+      "CARR.MeanTxPwr 36.2 dBm vs 43.5 dBm at busy hour (baseline at night 41.0)",
+      "DRB.PdcpSduVolumeDL near 0",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (-99 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00"
+     ]
+    },
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.8,
+     "evidence": [
+      "RACH.PreambleACell 0-2 vs 520 (-99.6 %)",
+      "RRC.ConnEstabAtt 0-3 per ROP vs 410 (-99 %)",
+      "RRC.ConnMean 0.1 vs 38 at 09:00-20:00",
+      "DRB.PdcpSduVolumeDL near 0",
+      "traffic_share_vs_neighbours 0.00 vs 0.19"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-A",
+     "because": "Cell congestion caused by failed upgrade and VSWR fault"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-A",
+     "because": "High handover failure rate due to UL interference and degraded TX power"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S07-n78-A",
+     "because": "Low PRB availability resulting from UL interference and failed upgrade"
+    }
+   ],
+   "summary": "The root cause is a failed software upgrade on the DU of cell S07-n78-A, which triggered a DU restart and led to severe UL interference, resulting in cell congestion, high handover failures, and low PRB availability. These symptoms propagated to neighboring cells, causing increased handover preparation failures and abnormal traffic sharing."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "cards",
+  "run": 0,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RNX-027",
+   "RNX-008"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13803,
+  "completion_tokens": 724,
+  "seconds": 4.5,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "Software upgrade",
+     "confidence": 0.96,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned, work order WO-8812, window 01:00-04:00)",
+      "Onset of traffic collapse at 02:30, exactly within upgrade window",
+      "DU_RESTART alarm at 02:21 (cleared 02:26) indicating upgrade process",
+      "No other change events in the 24h before onset"
+     ]
+    },
+    {
+     "incident": "RNX-027",
+     "probable_cause": "Energy-saving feature misbehaviour",
+     "confidence": 0.88,
+     "evidence": [
+      "Cell shows sleeping-cell pattern (availability 100%, counters near zero)",
+      "No outage alarm, normal power telemetry",
+      "Traffic collapse coincides with energy-saving wake-up time (02:30)",
+      "Change log shows no configuration change, suggesting latent fault"
+     ]
+    },
+    {
+     "incident": "RNX-008",
+     "probable_cause": "TX power drop / PA degradation",
+     "confidence": 0.81,
+     "evidence": [
+      "CARR.MeanTxPwr fell from 43.5 dBm (busy hour) to 36.2 dBm at 02:30 and stayed flat",
+      "TX power drop would cause immediate UL throughput loss and RRC failures",
+      "Paired with DU_RESTART and no other power alarms"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-B, S07-n78-C, S03-n78-B, S08-n78-C",
+     "because": "Neighbour absorption of traffic from sleeping S07-n78-A"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-B",
+     "because": "Handover failures due to UEs losing UL connectivity to S07-n78-A"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S07-n78-A",
+     "because": "Coverage complaints from users previously served by S07-n78-A"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S07-n78-A",
+     "because": "Dropped call complaints from users previously served by S07-n78-A"
+    }
+   ],
+   "summary": "A software upgrade on the serving DU triggered a TX power drop and cell hang, causing S07-n78-A to become a sleeping cell. The resulting loss of UL access forced UEs to be served by neighbours, creating congestion and handover failures. Consequently, coverage and dropped-call complaints emerged in the affected area."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "cards",
+  "run": 1,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RNX-027",
+   "RNX-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13803,
+  "completion_tokens": 661,
+  "seconds": 4.1,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05 (planned window 01:00-04:00)",
+      "Onset of traffic collapse at 02:30",
+      "DU_RESTART alarm at 02:21 (cleared 02:26)",
+      "Cell still reports in service with 100% availability"
+     ]
+    },
+    {
+     "incident": "RNX-027",
+     "probable_cause": "energy-saving feature misbehaviour",
+     "confidence": 0.85,
+     "evidence": [
+      "Cell shows sleeping-cell pattern: traffic collapse, zero RRC/RA, neighbours absorb",
+      "No outage alarm, counters present with near-zero values",
+      "Change event (software upgrade) may have triggered wake\u2011up failure"
+     ]
+    },
+    {
+     "incident": "RNX-001",
+     "probable_cause": "sleeping cell",
+     "confidence": 0.8,
+     "evidence": [
+      "RRC.ConnEstabAtt and RACH.PreambleACell drop >99% while cell_availability=100%",
+      "Neighbour traffic share rises sharply, indicating displacement",
+      "No alarm or outage, counters present"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-B, S07-n78-C, S03-n78-B, S08-n78-C",
+     "because": "they absorb the traffic lost from S07-n78-A"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-B",
+     "because": "MM.HoResAlloInterFail rises due to failed handovers to the silent cell"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "area served by S07-n78-A",
+     "because": "coverage complaints arise from loss of service of that cell"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "area served by S07-n78-A",
+     "because": "drops occur as UEs attached to the silent cell cannot connect"
+    }
+   ],
+   "summary": "A planned software upgrade on the DU of cell S07-n78-A triggered a restart, causing the cell to enter a sleeping state and stop serving UEs. The lost traffic was immediately absorbed by first\u2011tier neighbours, leading to congestion, handover failures, and coverage complaints in the surrounding area."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S2",
+  "mode": "cards",
+  "run": 2,
+  "truth": {
+   "root": "RNX-001",
+   "cause": "Software hang after restart, upgrade or wake-up",
+   "group": [
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-014",
+   "RNX-001",
+   "RNX-010"
+  ],
+  "grouped": [
+   "RAN-002",
+   "RAN-005",
+   "RAN-006"
+  ],
+  "prompt_tokens": 13803,
+  "completion_tokens": 580,
+  "seconds": 3.6,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-014",
+     "probable_cause": "software upgrade",
+     "confidence": 0.95,
+     "evidence": [
+      "SW_UPGRADE on S07 DU at 02:05",
+      "Onset at 02:30",
+      "DU_RESTART alarm at 02:21"
+     ]
+    },
+    {
+     "incident": "RNX-001",
+     "probable_cause": "sleeping cell",
+     "confidence": 0.85,
+     "evidence": [
+      "RRC.ConnEstabAtt 0-3 vs 410 (-99%)",
+      "RACH.PreambleACell 0-2 vs 520 (-99.6%)",
+      "cell_availability 100% with no outage alarm",
+      "Neighbour traffic absorption (+52% on S07-n78-B, +31% on S07-n78-C)"
+     ]
+    },
+    {
+     "incident": "RNX-010",
+     "probable_cause": "RACH / random access failure",
+     "confidence": 0.75,
+     "evidence": [
+      "RACH.PreambleACell near zero",
+      "MM.HoPrepInterReq towards S07-n78-A = 0",
+      "MM.HoResAlloInterFail 4.1% on neighbour"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-002",
+     "where": "S07-n78-A",
+     "because": "sector outage after software upgrade"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S07-n78-A",
+     "because": "high HO failure rate due to sleeping cell"
+    },
+    {
+     "incident": "RAN-005",
+     "where": "S07-n78-B, S07-n78-C, S03-n78-B, S08-n78-C",
+     "because": "neighbour congestion from traffic displacement"
+    }
+   ],
+   "summary": "The software upgrade on the serving DU triggered a restart, causing a sleeping cell condition that halted RRC and RACH activity on S07-n78-A. This led to traffic displacement and congestion on first\u2011tier neighbours. Consequently, neighbour HO failures and congestion incidents followed."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "bare",
+  "run": 0,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 0.25,
+  "roots": [
+   "PWR-003",
+   "PWR-001",
+   "PWR-002"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2480,
+  "completion_tokens": 728,
+  "seconds": 4.4,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-003",
+     "probable_cause": "battery discharge",
+     "confidence": 0.96,
+     "evidence": [
+      "pwr.battery_soc_pct dropped from 100% to 12% at 17:05",
+      "pwr.battery_current -58 A from 14:02",
+      "pwr.dc_bus_voltage fell from 54.1 V to 46.1 V",
+      "LOAD_SHED_ACTIVE S25 16:45",
+      "CELL_OUT_OF_SERVICE S25-n78-A/B/C at 16:45",
+      "AC_MAINS_FAIL not received from S25 while S31 and S26 also showed 0 V"
+     ]
+    },
+    {
+     "incident": "PWR-001",
+     "probable_cause": "AC mains failure",
+     "confidence": 0.88,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02 on S25, S31 and S26",
+      "AC_MAINS_FAIL alarms on S31 and S26 at 14:02",
+      "S26 switched to generator from 14:06, S25 remained on mains until 16:45",
+      "no generator at S25, indicating loss of mains caused voltage drop"
+     ]
+    },
+    {
+     "incident": "PWR-002",
+     "probable_cause": "DC rectifier fault",
+     "confidence": 0.71,
+     "evidence": [
+      "battery discharge and voltage drop persisted despite AC mains loss",
+      "rectifier normally maintains DC bus voltage; its failure would cause gradual voltage decline",
+      "observed steady decline of dc_bus_voltage after 16:40"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S25-n78-A/B/C",
+     "because": "cell congestion due to neighbours absorbing users after S25 outage"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells S24-n78-C, S26-n78-A, S30-n28-B",
+     "because": "increased handover failure rate caused by overload and link\u2011budget pressure from S25 loss"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "Neighbour cells S24-n78-C, S26-n78-A, S30-n28-B",
+     "because": "low PRB availability observed as neighbours become overloaded"
+    }
+   ],
+   "summary": "The root cause is the battery discharge (PWR-003) triggered by an upstream AC mains failure (PWR-001) that led to voltage loss and forced load shedding, causing the cell outage and subsequent symptom incidents. This fault propagated to neighbours, producing congestion, handover failures and PRB exhaustion."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "bare",
+  "run": 1,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 0.5,
+  "roots": [
+   "PWR-003",
+   "PWR-001",
+   "PWR-002"
+  ],
+  "grouped": [
+   "RAN-001",
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019"
+  ],
+  "prompt_tokens": 2480,
+  "completion_tokens": 768,
+  "seconds": 4.7,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-003",
+     "probable_cause": "Battery discharge leading to load shedding",
+     "confidence": 0.95,
+     "evidence": [
+      "pwr.battery_soc_pct dropped from 100% to 12% at 17:05",
+      "pwr.battery_current -58 A from 14:02",
+      "pwr.site_load_w fell to 0 at 17:44",
+      "LOAD_SHED_ACTIVE S25 16:45",
+      "AC_MAINS_FAIL not reported on S25 but observed on neighbours S31 and S26"
+     ]
+    },
+    {
+     "incident": "PWR-001",
+     "probable_cause": "AC mains failure causing battery discharge",
+     "confidence": 0.85,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02 on S25",
+      "AC_MAINS_FAIL alarms on S31 and S26 at 14:02",
+      "BATTERY_DISCHARGING alarmed on S25 at 14:03"
+     ]
+    },
+    {
+     "incident": "PWR-002",
+     "probable_cause": "DC rectifier fault contributing to battery discharge",
+     "confidence": 0.75,
+     "evidence": [
+      "BATTERY_DISCHARGING and LOAD_SHED_ACTIVE observed",
+      "Battery voltage dropped from 54.1 V to 46.1 V",
+      "No generator present to compensate"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S25-n78-A/B/C",
+     "because": "Battery discharge caused load shedding and cell outage"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S25-n78-A/B/C and neighbours",
+     "because": "High UE load and PRB utilization due to neighbour absorption after cell outage"
+    },
+    {
+     "incident": "RAN-001",
+     "where": "S25-n78-A/B/C",
+     "because": "Cell outage triggered by load shedding from battery discharge"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "Neighbour cells (S24-n78-C, S26-n78-A, S30-n28-B)",
+     "because": "Increased handover failure rate caused by overload from absorbed traffic"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "Neighbour cells (S24-n78-C, S26-n78-A, S30-n28-B)",
+     "because": "High PRB utilization leading to low throughput complaints"
+    }
+   ],
+   "summary": "The root cause is the battery discharge (PWR-003) that triggered load shedding and cell outage, which propagated to neighbour cells causing congestion and handover failures. This battery issue originated from an AC mains failure (PWR-001) and possibly a rectifier fault (PWR-002)."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "bare",
+  "run": 2,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 0.5,
+  "roots": [
+   "PWR-003",
+   "PWR-001",
+   "RNX-025"
+  ],
+  "grouped": [
+   "RAN-002",
+   "RAN-003",
+   "RAN-005",
+   "RAN-006",
+   "RAN-017",
+   "RAN-018",
+   "SVC-003"
+  ],
+  "prompt_tokens": 2480,
+  "completion_tokens": 890,
+  "seconds": 5.4,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-003",
+     "probable_cause": "Battery discharge",
+     "confidence": 0.95,
+     "evidence": [
+      "pwr.battery_soc_pct dropped from 100% to 12% at 17:05",
+      "pwr.battery_current -58 A from 14:02",
+      "pwr.dc_bus_voltage fell from 54.1 V to 46.1 V",
+      "LOAD_SHED_ACTIVE triggered at 16:45",
+      "AC_MAINS_FAIL not reported for S25, but observed at neighbours",
+      "Cell outage and congestion started exactly when battery voltage collapsed"
+     ]
+    },
+    {
+     "incident": "PWR-001",
+     "probable_cause": "AC mains failure",
+     "confidence": 0.85,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V recorded at S25 from 14:02",
+      "Same voltage loss at neighbour S31 and S26 at 14:02",
+      "AC_MAINS_FAIL alarm raised on S31 and S26",
+      "Battery discharge began immediately after mains loss",
+      "Site load dropped to zero at 17:44 coinciding with total power loss"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.7,
+     "evidence": [
+      "Sudden increase in neighbour cell RRC.ConnMean (+35\u201160%) and dl_prb_util (>90%) from 17:45",
+      "UL interference and handover failures spiked",
+      "No baseline change or maintenance window",
+      "Traffic surge could explain rapid congestion and neighbour overload"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S25-n78-A/B/C",
+     "because": "Battery discharge caused load shedding and cell outage"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S25-n78-A/B/C and neighbours",
+     "because": "Power loss forced UE to camp on neighbours, raising their load"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "Neighbour cells (S24-n78-C, S26-n78-A, S30-n28-B)",
+     "because": "Excessive load from S25 users exceeded PRB availability"
+    },
+    {
+     "incident": "RAN-002",
+     "where": "S25-n78-A/B/C",
+     "because": "Complete loss of power forced sector outage"
+    },
+    {
+     "incident": "RAN-003",
+     "where": "S25-n78-A/B/C",
+     "because": "UL interference observed as a symptom of the power\u2011related degradation"
+    },
+    {
+     "incident": "RAN-017",
+     "where": "Neighbour cells",
+     "because": "Overloaded neighbours experienced beam and scheduling issues"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "All S25 users",
+     "because": "Voice complaints rose due to dropped calls from congestion"
+    }
+   ],
+   "summary": "The root cause is a battery discharge (PWR-003) triggered by an AC mains loss (PWR-001), which led to power\u2011related shutdowns, cell outage, and neighbour congestion that manifested as interference, handover failures, and voice quality complaints. These symptoms propagated to adjacent sites, causing the observed RAN and service\u2011level degradations."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "cards",
+  "run": 0,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.75,
+  "roots": [
+   "PWR-001",
+   "PWR-003",
+   "PWR-004"
+  ],
+  "grouped": [
+   "RAN-001",
+   "RAN-002",
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13901,
+  "completion_tokens": 844,
+  "seconds": 5.1,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-001",
+     "probable_cause": "Site power loss",
+     "confidence": 0.96,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02",
+      "pwr.battery_current negative from 14:02",
+      "LOAD_SHED_ACTIVE at 16:45",
+      "BATTERY_DISCHARGING alarm at 14:03",
+      "BATTERY_LOW alarm at 16:38",
+      "AC_MAINS_FAIL alarms on S31 and S26 but not on S25",
+      "S25 generator_state off",
+      "Site S31 and S26 also lost AC at 14:02"
+     ]
+    },
+    {
+     "incident": "PWR-003",
+     "probable_cause": "Battery discharge",
+     "confidence": 0.88,
+     "evidence": [
+      "pwr.battery_soc_pct fell from 100% to 12% by 17:05",
+      "pwr.dc_bus_voltage dropped from 54.1 V to 46.1 V",
+      "pwr.site_load_w fell to 0 at 17:44",
+      "BATTERY_LOW alarm at 16:38"
+     ]
+    },
+    {
+     "incident": "PWR-004",
+     "probable_cause": "Generator failure",
+     "confidence": 0.75,
+     "evidence": [
+      "pwr.generator_state remained off throughout the window",
+      "No generator start detected",
+      "No generator running state observed"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-002",
+     "where": "S25-n78-A/B/C",
+     "because": "Load shedding caused capacity cells to go out of service at 16:45"
+    },
+    {
+     "incident": "RAN-001",
+     "where": "S25",
+     "because": "Site went silent to OSS at 17:47 after battery exhaustion"
+    },
+    {
+     "incident": "RAN-005",
+     "where": "Neighbour cells S24-n78-C, S26-n78-A, S30-n28-B",
+     "because": "Traffic from shed cells displaced to neighbours, raising their load"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells",
+     "because": "Handover failures increased due to congestion and loss of serving cell"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S25",
+     "because": "Coverage complaints from users whose serving cell became unavailable"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S25",
+     "because": "Dropped calls increased as UEs lost connectivity during handover failures"
+    }
+   ],
+   "summary": "The root cause is the site\u2011level power loss (PWR-001) that triggered battery discharge (PWR-003) and, because the generator did not start, led to load shedding of the capacity layer (RAN-002), site silence (RAN-001), neighbour congestion (RAN-005, RAN-006) and consequent coverage and drop\u2011call complaints (SVC-001, SVC-003)."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "cards",
+  "run": 1,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.25,
+  "roots": [
+   "PWR-001",
+   "PWR-003",
+   "PWR-004"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13901,
+  "completion_tokens": 656,
+  "seconds": 4.0,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-001",
+     "probable_cause": "AC mains loss",
+     "confidence": 0.95,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02 (baseline 231 V)",
+      "AC_MAINS_FAIL alarms on S31 and S26 at 14:02",
+      "BATTERY_DISCHARGING alarm on S25 at 14:03",
+      "LOAD_SHED_ACTIVE on S25 at 16:45",
+      "Cell congestion and handover failures on neighbours start at 16:45"
+     ]
+    },
+    {
+     "incident": "PWR-003",
+     "probable_cause": "Battery discharge",
+     "confidence": 0.85,
+     "evidence": [
+      "pwr.battery_current -58 A from 14:02",
+      "pwr.battery_soc_pct fell from 100% to 12% by 17:05",
+      "BATTERY_LOW alarm at 16:38",
+      "Battery discharge leads to load shedding and neighbour congestion"
+     ]
+    },
+    {
+     "incident": "PWR-004",
+     "probable_cause": "Generator failure",
+     "confidence": 0.75,
+     "evidence": [
+      "pwr.generator_state off (no generator present)",
+      "No generator start observed",
+      "Failure to start would cause continued load shedding"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "Neighbour cells of S25 (S24-n78-C, S26-n78-A, S30-n28-B)",
+     "because": "Traffic displaced from S25 after load shedding"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells of S25",
+     "because": "Handover failures due to loss of S25 coverage"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S25",
+     "because": "Coverage complaints from users of S25"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S25",
+     "because": "Dropped calls from users of S25"
+    }
+   ],
+   "summary": "A site\u2011level AC mains loss caused battery discharge, leading to load shedding, cell outage and neighbour congestion, which manifested as RAN\u2011005, RAN\u2011006, SVC\u2011001 and SVC\u2011003 incidents."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S3",
+  "mode": "cards",
+  "run": 2,
+  "truth": {
+   "root": "PWR-001",
+   "cause": "Utility grid outage",
+   "group": [
+    "PWR-003",
+    "RAN-002",
+    "RAN-001",
+    "RAN-005"
+   ]
+  },
+  "parsed": true,
+  "top1": true,
+  "top3": true,
+  "group_recall": 0.25,
+  "roots": [
+   "PWR-001",
+   "PWR-002",
+   "PWR-003"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13901,
+  "completion_tokens": 661,
+  "seconds": 4.1,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "PWR-001",
+     "probable_cause": "AC mains loss",
+     "confidence": 0.95,
+     "evidence": [
+      "pwr.ac_input_voltage 0 V from 14:02",
+      "AC_MAINS_FAIL alarms on S31 and S26 at 14:02",
+      "pwr.battery_current negative from 14:02",
+      "LOAD_SHED_ACTIVE triggered at 16:45",
+      "Cell congestion and neighbour impact observed after shedding"
+     ]
+    },
+    {
+     "incident": "PWR-002",
+     "probable_cause": "Rectifier fault",
+     "confidence": 0.85,
+     "evidence": [
+      "pwr.dc_bus_voltage falling from 54.1 V to 46.1 V",
+      "BATTERY_LOW alarm at 16:38",
+      "BATTERY_DISCHARGING alarm at 14:03",
+      "Rectifier fault would show low DC bus while AC present, but AC is absent"
+     ]
+    },
+    {
+     "incident": "PWR-003",
+     "probable_cause": "Battery discharge",
+     "confidence": 0.8,
+     "evidence": [
+      "pwr.battery_soc_pct dropped from 100% to 12% by 17:05",
+      "BATTERY_LOW alarm at 16:38",
+      "BATTERY_DISCHARGING alarm at 14:03"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S25-n78-A/B/C",
+     "because": "capacity cells shed first during load shedding"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells S24-n78-C, S26-n78-A, S30-n28-B",
+     "because": "traffic displaced from S25-n78 cells causing congestion"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S25",
+     "because": "coverage complaints due to dead cells"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S25",
+     "because": "dropped call complaints from displaced UEs"
+    }
+   ],
+   "summary": "The root cause is the AC mains loss at site S25, which triggered battery discharge, load shedding, and subsequent cell outages that propagated congestion and call drops to neighbours. This explains all observed symptoms within the 12:00\u201121:00 window."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "bare",
+  "run": 0,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-001",
+   "RAN-008",
+   "RAN-011"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2169,
+  "completion_tokens": 567,
+  "seconds": 3.5,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.95,
+     "evidence": [
+      "All 6 S18 cells: no PM records for ROPs 08:00-11:15 (14 ROPs missing)",
+      "obs.pm_file_received false 08:00-11:15",
+      "obs.mgmt_link_up false 07:58-11:27",
+      "Alarms: GNB_NE_UNREACHABLE S18 07:58 - 11:27"
+     ]
+    },
+    {
+     "incident": "RAN-008",
+     "probable_cause": "RRU communication failure",
+     "confidence": 0.85,
+     "evidence": [
+      "obs.mgmt_link_up false 07:58-11:27",
+      "Alarms: GNB_NE_UNREACHABLE S18 07:58 - 11:27"
+     ]
+    },
+    {
+     "incident": "RAN-011",
+     "probable_cause": "Backhaul degradation",
+     "confidence": 0.8,
+     "evidence": [
+      "TRANSPORT_CHANGE on hub H2 at 07:55 (OAM VLAN re-numbering, work order WO-9120)",
+      "trn.link_state up (S18 to hub H2)"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "cells S18",
+     "because": "Cell site down"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "cells S18",
+     "because": "RRU communication failure"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "cells S18",
+     "because": "Backhaul degradation"
+    }
+   ],
+   "summary": "The root cause is the cell site down condition (RAN-001) triggered by RRU communication failure (RAN-008) and backhaul degradation (RAN-011). These faults explain the missing PM records, unreachable alarms, and associated congestion and handover failures observed during the outage window."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "bare",
+  "run": 1,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-001",
+   "RAN-008",
+   "RAN-011"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019"
+  ],
+  "prompt_tokens": 2169,
+  "completion_tokens": 593,
+  "seconds": 3.6,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.95,
+     "evidence": [
+      "obs.pm_file_received false 08:00-11:15",
+      "obs.mgmt_link_up false 07:58-11:27",
+      "GNB_NE_UNREACHABLE S18 07:58-11:27"
+     ]
+    },
+    {
+     "incident": "RAN-008",
+     "probable_cause": "RRU communication failure",
+     "confidence": 0.9,
+     "evidence": [
+      "obs.mgmt_link_up false 07:58-11:27",
+      "GNB_NE_UNREACHABLE S18 07:58-11:27"
+     ]
+    },
+    {
+     "incident": "RAN-011",
+     "probable_cause": "Backhaul degradation",
+     "confidence": 0.85,
+     "evidence": [
+      "TRANSPORT_CHANGE on hub H2 at 07:55",
+      "trn.link_state up (S18 to hub H2)"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "cells S18",
+     "because": "no PM records for ROPs 08:00-11:15"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "cells S18",
+     "because": "no PM records for ROPs 08:00-11:15"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "cells S18",
+     "because": "no PM records for ROPs 08:00-11:15"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "cells S18",
+     "because": "no PM records for ROPs 08:00-11:15"
+    }
+   ],
+   "summary": "The root cause is a loss of management connectivity and RRU communication on site S18, triggered by a transport change on hub H2 at 07:55, which caused cell site down and RRU communication failure. This led to missing PM records and related congestion and handover failure symptoms."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "bare",
+  "run": 2,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-013",
+   "RNX-025",
+   "RNX-026"
+  ],
+  "grouped": [
+   "RAN-004",
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019"
+  ],
+  "prompt_tokens": 2169,
+  "completion_tokens": 622,
+  "seconds": 3.8,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-013",
+     "probable_cause": "Parameter misconfiguration",
+     "confidence": 0.95,
+     "evidence": [
+      "PM records missing for 14 ROPs (08:00-11:15) on S18",
+      "Telemetry shows obs.pm_file_received false during missing period",
+      "Alarm GNB_NE_UNREACHABLE triggered 07:58-11:27",
+      "First-tier neighbours show normal RRC.ConnMean and dl_prb_util",
+      "Late ROPs delivered with RRC.ConnMean within baseline (+-8%)"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.85,
+     "evidence": [
+      "Missing PM records align with special event window",
+      "Late ROPs delivered with normal metrics",
+      "No power or transport alarms observed",
+      "First-tier neighbours unaffected",
+      "Transport change on hub H2 at 07:55 may have triggered event"
+     ]
+    },
+    {
+     "incident": "RNX-026",
+     "probable_cause": "Network slice SLA breach / quota exhaustion",
+     "confidence": 0.75,
+     "evidence": [
+      "Missing PM records could indicate slice quota issue",
+      "Normal neighbour metrics suggest isolated impact",
+      "Transport change may have affected slice resources",
+      "Late ROPs delivered normally"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S18 cells",
+     "because": "Parameter misconfiguration causing congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S18 cells",
+     "because": "Parameter misconfiguration affecting handover"
+    },
+    {
+     "incident": "RAN-004",
+     "where": "S18 cells",
+     "because": "Parameter misconfiguration leading to high RTWP"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S18 cells",
+     "because": "Parameter misconfiguration reducing PRB availability"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S18 cells",
+     "because": "Parameter misconfiguration degrading voice quality"
+    }
+   ],
+   "summary": "The root cause is a parameter misconfiguration on site S18 that triggered multiple symptoms including congestion, handover failures, and high RTWP. This explains the missing PM records and alarms while neighbour cells remained unaffected."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "cards",
+  "run": 0,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-001",
+   "TRN-001",
+   "RNX-029"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13590,
+  "completion_tokens": 714,
+  "seconds": 4.4,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.95,
+     "evidence": [
+      "GNB_NE_UNREACHABLE S18 07:58-11:27",
+      "obs.pm_file_received false 08:00-11:15",
+      "obs.mgmt_link_up false 07:58-11:27",
+      "trn.link_state up",
+      "pwr.ac_input_voltage 230 V",
+      "pwr.dc_bus_voltage 54.2 V",
+      "TRANSPORT_CHANGE on hub H2 at 07:55"
+     ]
+    },
+    {
+     "incident": "TRN-001",
+     "probable_cause": "Fiber cut",
+     "confidence": 0.85,
+     "evidence": [
+      "TRANSPORT_CHANGE on hub H2 at 07:55",
+      "trn.link_state up",
+      "trn.packet_loss_pct 0.00",
+      "Late ROPs 08:00-11:15 delivered at 11:40"
+     ]
+    },
+    {
+     "incident": "RNX-029",
+     "probable_cause": "PM data gap",
+     "confidence": 0.75,
+     "evidence": [
+      "All 6 S18 cells: no PM records for ROPs 08:00-11:15 (14 ROPs missing)",
+      "obs.pm_file_received false 08:00-11:15",
+      "Late ROPs 08:00-11:15 delivered at 11:40 with normal values"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S18 cells and first-tier neighbours",
+     "because": "Traffic loss from S18 cells caused neighbours to absorb traffic"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells of S18",
+     "because": "Handover failures towards S18 cells dropped during outage"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S18",
+     "because": "Coverage complaints due to loss of S18 service"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "UEs in S18 area",
+     "because": "Dropped calls due to failed handover and congestion"
+    }
+   ],
+   "summary": "The root cause is a cell site down (RAN-001) triggered by a transport change on hub H2 and a data gap (RNX-029). This caused traffic displacement to neighbours, leading to congestion and handover failures. The incident is grouped under RAN-001 as the primary root."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "cards",
+  "run": 1,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-001",
+   "TRN-001",
+   "RNX-029"
+  ],
+  "grouped": [
+   "RAN-001",
+   "RAN-002",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13590,
+  "completion_tokens": 626,
+  "seconds": 3.8,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.95,
+     "evidence": [
+      "GNB_NE_UNREACHABLE S18 07:58-11:27",
+      "All 6 S18 cells missing PM records 08:00-11:15",
+      "No CELL_OUT_OF_SERVICE or power/transport alarms"
+     ]
+    },
+    {
+     "incident": "TRN-001",
+     "probable_cause": "Fiber cut",
+     "confidence": 0.85,
+     "evidence": [
+      "TRANSPORT_CHANGE on hub H2 at 07:55",
+      "trn.link_state up",
+      "Late ROPs delivered at 11:40 with OEU.CellOOSTimeTotal 0"
+     ]
+    },
+    {
+     "incident": "RNX-029",
+     "probable_cause": "PM / observability data gap",
+     "confidence": 0.8,
+     "evidence": [
+      "obs.pm_file_received false 08:00-11:15",
+      "obs.mgmt_link_up false 07:58-11:27",
+      "Telemetry missing during outage window"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-001",
+     "where": "S18 (6 cells)",
+     "because": "All cells silent, no alarms, neighbours unchanged"
+    },
+    {
+     "incident": "RAN-002",
+     "where": "S18 shed cells",
+     "because": "Load shedding pattern observed after mains loss"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S18 neighbours",
+     "because": "Coverage complaints from displaced UEs"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S18 neighbours",
+     "because": "Dropped call complaints from displaced UEs"
+    }
+   ],
+   "summary": "The outage of site S18 began at 08:00 with missing PM records and GNB_NE_UNREACHABLE alarms, indicating a loss of connectivity. Investigation traced the root cause to a fiber cut on hub H2 (TRN-001) triggered by a transport change at 07:55, which disrupted the management link and caused data gaps (RNX-029). The loss cascaded to neighbour congestion and coverage complaints, but the primary fault was the transport failure."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S4",
+  "mode": "cards",
+  "run": 2,
+  "truth": {
+   "root": "RNX-029",
+   "cause": "PM / observability data gap",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-001",
+   "RAN-002",
+   "RNX-025"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13590,
+  "completion_tokens": 653,
+  "seconds": 4.0,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.95,
+     "evidence": [
+      "GNB_NE_UNREACHABLE S18 07:58-11:27",
+      "obs.pm_file_received false 08:00-11:15",
+      "obs.mgmt_link_up false 07:58-11:27",
+      "trn.link_state up",
+      "pwr.ac_input_voltage 230 V",
+      "pwr.dc_bus_voltage 54.2 V",
+      "no CELL_OUT_OF_SERVICE or power alarms",
+      "traffic collapse confirmed by missing PM records and zero RRC.ConnMean"
+     ]
+    },
+    {
+     "incident": "RAN-002",
+     "probable_cause": "Sector outage",
+     "confidence": 0.85,
+     "evidence": [
+      "All 6 S18 cells affected",
+      "Neighbour cells absorbed traffic",
+      "Stepwise loss pattern implied by load shedding",
+      "RAN-001 root explains sector-level impact"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.75,
+     "evidence": [
+      "TRANSPORT_CHANGE on hub H2 at 07:55",
+      "Onset coincides with change event",
+      "Neighbour traffic unchanged, suggesting external trigger",
+      "Benign explanation fits data gap without fault"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "Neighbour cells of S18",
+     "because": "Traffic displaced to neighbours during S18 outage"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "Neighbour cells of S18",
+     "because": "Handover failures increased due to dead cells"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S18",
+     "because": "Coverage complaints from users unable to connect"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S18",
+     "because": "Dropped calls increased due to lost connections"
+    }
+   ],
+   "summary": "The root cause is RAN-001 (cell site down) triggered by a transport change on hub H2 at 07:55, leading to loss of PM data and management link, with neighbours absorbing traffic. This explains the symptom incidents including neighbour congestion, handover failures, and coverage complaints."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "bare",
+  "run": 0,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-015",
+   "RAN-001"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2262,
+  "completion_tokens": 633,
+  "seconds": 3.9,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+      "VS.UL.IoTPrbGroup groups 0-3 raised 9-12 dB",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour",
+      "ul_bler_initial 17 % vs 9 % at busy hour",
+      "iot_symbol_slope n/a (FDD)",
+      "UL interference observed on same cell despite normal neighbours"
+     ]
+    },
+    {
+     "incident": "RAN-015",
+     "probable_cause": "Cell overshooting",
+     "confidence": 0.85,
+     "evidence": [
+      "RX_HIGH_RTWP not raised (threshold not held for 15 min)",
+      "Heavy rain on 2026-12-02 may have altered propagation",
+      "Onset gradual after rain, affecting UL metrics"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.75,
+     "evidence": [
+      "No alarms raised",
+      "No changes in 30 days",
+      "Co\u2011site S33\u2011n78\u2011C normal",
+      "Neighbour cells normal",
+      "HW_REPLACEMENT on feeder 2026-11-02 may have caused temporary outage"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S33-n28-C",
+     "because": "High UL interference and RTWP raise UL load, causing congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S33-n28-C",
+     "because": "UL interference degrades UL performance, increasing handover failure rate"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S33-n28-C",
+     "because": "UL interference reduces PRB availability for UL transmissions"
+    }
+   ],
+   "summary": "The primary root cause is external UL interference (RAN-003), evidenced by abnormal UL metrics and narrowband index spikes coinciding with heavy rain. This interference manifests as congestion (RAN-005) and increased handover failures (RAN-006), which are downstream symptoms of the same fault."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "bare",
+  "run": 1,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RNX-002",
+   "RNX-003",
+   "RNX-004"
+  ],
+  "grouped": [
+   "RAN-004",
+   "RAN-005",
+   "RAN-006",
+   "RAN-015",
+   "RAN-018"
+  ],
+  "prompt_tokens": 2262,
+  "completion_tokens": 1041,
+  "seconds": 6.3,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RNX-002",
+     "probable_cause": "TDD remote interference / atmospheric ducting",
+     "confidence": 0.95,
+     "evidence": [
+      "RNX-002 is a root cause for TDD remote interference / atmospheric ducting",
+      "The cell experienced heavy rain on 2026-12-02 night (ext.rain_rate_mmh 31)",
+      "VS.UL.IoTMean increased from 0.6 dB to 6.8 dB during busy hour",
+      "VS.UL.IoTPrbGroup groups 0-3 raised the most (9-12 dB)",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "ul_bler_initial 17 % vs 9 % at busy hour",
+      "iot_symbol_slope n/a (FDD)",
+      "iot_narrowband_index correlates with RRU.PrbUsedDl and CARR.MeanTxPwr",
+      "rx_branch_spread 1.4 dB (normal)",
+      "Co\u2011sited neighbour S33\u2011n78\u2011C normal",
+      "No alarms raised",
+      "No changes in 30 days",
+      "HW_REPLACEMENT on feeder on 2026-11-02",
+      "Heavy rain on 2026-12-02 night likely caused atmospheric ducting leading to interference"
+     ]
+    },
+    {
+     "incident": "RNX-003",
+     "probable_cause": "TDD frame or pattern misalignment",
+     "confidence": 0.85,
+     "evidence": [
+      "RNX-003 is a root cause for TDD frame or pattern misalignment",
+      "The anomaly shows abnormal UL interference metrics (VS.UL.IoTMean, VS.UL.IoTPrbGroup, iot_narrowband_index)",
+      "These metrics are typical of misaligned TDD frame structure causing uneven UL load",
+      "The issue started after heavy rain on 2026-12-02, which can affect timing stability",
+      "No other root causes (e.g., hardware fault) are evident",
+      "Co\u2011sited cells are normal, indicating the problem is specific to this cell's configuration"
+     ]
+    },
+    {
+     "incident": "RNX-004",
+     "probable_cause": "UL coverage / link\u2011budget limit",
+     "confidence": 0.78,
+     "evidence": [
+      "RNX-004 is a root cause for UL coverage / link\u2011budget limit",
+      "VS.UL.IoTLoadCorr 0.86 (baseline 0.05) indicates abnormal correlation",
+      "ul_bler_initial 17 % vs 9 % at busy hour shows higher block error",
+      "dl_ue_thp normal but UL performance degraded",
+      "High UL interference (VS.UL.NoiseFloor +3.1 dB) suggests link\u2011budget strain",
+      "The issue began after heavy rain, which can exacerbate coverage limits",
+      "No hardware or configuration changes reported"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S33-n28-C",
+     "because": "High UL interference and noise floor increase caused cell congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S33-n28-C",
+     "because": "High UL interference and increased BLER caused higher handover failure rate"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S33-n28-C",
+     "because": "High UL interference reduced PRB availability"
+    },
+    {
+     "incident": "RAN-004",
+     "where": "S33-n28-C",
+     "because": "Elevated UL interference contributed to high RTWP"
+    },
+    {
+     "incident": "RAN-015",
+     "where": "S33-n28-C",
+     "because": "UL coverage limit reached due to interference"
+    }
+   ],
+   "summary": "The root cause is atmospheric ducting from heavy rain causing TDD remote interference, which raised UL interference and noise floor, leading to congestion, handover failures, and reduced PRB availability. These symptoms manifested as increased RTWP and degraded UL performance while DL remained normal."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "bare",
+  "run": 2,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-001",
+   "RAN-002"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-018",
+   "RAN-019"
+  ],
+  "prompt_tokens": 2262,
+  "completion_tokens": 676,
+  "seconds": 4.1,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "UL interference (external / narrowband)",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+      "VS.UL.IoTPrbGroup groups 0-3 raised 9-12 dB",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour",
+      "ul_bler_initial 17 % vs 9 % at busy hour",
+      "iot_symbol_slope n/a (FDD)",
+      "heavy rain on 2026-12-02 night"
+     ]
+    },
+    {
+     "incident": "RAN-001",
+     "probable_cause": "Cell site down",
+     "confidence": 0.85,
+     "evidence": [
+      "Cell congestion symptom observed",
+      "High RTWP not raised (threshold not held)",
+      "No alarms raised",
+      "HW_REPLACEMENT on feeder performed on 2026-11-02"
+     ]
+    },
+    {
+     "incident": "RAN-002",
+     "probable_cause": "Sector outage",
+     "confidence": 0.8,
+     "evidence": [
+      "Sector outage symptom observed",
+      "Cell congestion symptom observed",
+      "No alarms raised",
+      "HW_REPLACEMENT on feeder performed on 2026-11-02"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-005",
+     "where": "S33-n28-C",
+     "because": "UL interference causing high UL load and congestion"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S33-n28-C",
+     "because": "UL interference degrading UL performance metrics"
+    },
+    {
+     "incident": "RAN-018",
+     "where": "S33-n28-C",
+     "because": "UL interference reducing PRB availability"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "S33-n28-C",
+     "because": "UL interference affecting voice quality (VoNR)"
+    }
+   ],
+   "summary": "The root cause is external narrowband UL interference (RAN-003) triggered by heavy rain, which elevated UL IoT metrics, noise floor, and BLER, leading to congestion and performance degradation. This interference propagated as symptoms including cell congestion (RAN-005), sector outage (RAN-002), low PRB availability (RAN-018), and VoNR quality issues (RAN-019)."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "cards",
+  "run": 0,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RNX-002",
+   "RNX-025"
+  ],
+  "grouped": [
+   "RAN-006",
+   "RAN-019",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13683,
+  "completion_tokens": 621,
+  "seconds": 3.8,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean 6.8 dB busy hour vs 0.6 dB baseline",
+      "IoT rise > 2 dB on few PRB groups",
+      "rx_branch_spread 1.4 dB normal",
+      "iot_narrowband_index 7.5 dB busy hour",
+      "VS.UL.NoiseFloor +3.1 dB busy hour",
+      "IoTLoadCorr 0.86 indicates load-driven but pattern matches external source",
+      "UL BLER up, UL throughput down, DL normal"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "TDD remote interference / atmospheric ducting",
+     "confidence": 0.85,
+     "evidence": [
+      "Heavy rain on 2026-12-02 night",
+      "IoT rise correlates with weather event",
+      "External interference likely due to ducting"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.75,
+     "evidence": [
+      "Onset after heavy rain, possible event-related surge",
+      "IoT pattern could be event-driven"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-006",
+     "where": "Cell S33-n28-C",
+     "because": "UL BLER increase and UL throughput drop caused by interference"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "Cell S33-n28-C",
+     "because": "VoNR UL packet loss due to UL quality degradation"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "Area served by S33-n28-C",
+     "because": "Coverage complaints from users unable to connect to sleeping cell"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Cell S33-n28-C and neighbours",
+     "because": "Dropped calls from UEs losing UL access due to interference"
+    }
+   ],
+   "summary": "External narrowband interference on the uplink of cell S33-n28-C caused rising IoT, UL BLER, and throughput loss, leading to congestion and dropped calls. The interference likely stemmed from weather\u2011related ducting or a special event, which further propagated to neighbour cells."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "cards",
+  "run": 1,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": false,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RNX-002",
+   "RNX-025"
+  ],
+  "grouped": [
+   "RAN-005",
+   "RAN-006",
+   "RAN-019",
+   "SVC-001",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13683,
+  "completion_tokens": 703,
+  "seconds": 4.3,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.95,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB",
+      "VS.UL.IoTPrbGroup groups 0-3 raised 9-12 dB",
+      "iot_narrowband_index 7.5 dB at busy hour",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour",
+      "VS.UL.IoTLoadCorr 0.86 (baseline 0.05)",
+      "rx_branch_spread 1.4 dB (normal)",
+      "iot_symbol_slope n/a (FDD)",
+      "UL impact: ul_bler_initial 17 % vs 9 %",
+      "DL clean: dl_cqi_mean, dl_ue_thp normal"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "TDD remote interference / atmospheric ducting",
+     "confidence": 0.85,
+     "evidence": [
+      "Heavy rain on 2026-12-02 night",
+      "IoT rise correlated with cell load",
+      "Night-time pattern",
+      "Co\u2011site normal, neighbours normal"
+     ]
+    },
+    {
+     "incident": "RNX-025",
+     "probable_cause": "Special event / traffic surge",
+     "confidence": 0.75,
+     "evidence": [
+      "Onset after heavy rain",
+      "Traffic collapse not observed",
+      "No neighbour absorption",
+      "No change events"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-019",
+     "where": "S33-n28-C",
+     "because": "UL BLER rise and throughput loss"
+    },
+    {
+     "incident": "RAN-006",
+     "where": "S33-n28-C",
+     "because": "Handover failures due to UL degradation"
+    },
+    {
+     "incident": "SVC-001",
+     "where": "S33-n28-C area",
+     "because": "Coverage complaints from displaced UEs"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "S33-n28-C area",
+     "because": "Dropped calls from edge UEs"
+    },
+    {
+     "incident": "RAN-005",
+     "where": "Neighbour cells of S33-n28-C",
+     "because": "Traffic displaced to neighbours causing congestion"
+    }
+   ],
+   "summary": "External narrowband interference on a few PRB groups raises UL IoT and BLER, degrading UL performance while DL stays normal. The interference causes UL throughput loss, leading to congestion and handover failures in neighbours, which in turn generate coverage and drop\u2011call complaints."
+  },
+  "raw": null
+ },
+ {
+  "scenario": "S5",
+  "mode": "cards",
+  "run": 2,
+  "truth": {
+   "root": "RAN-016",
+   "cause": "PIM",
+   "group": []
+  },
+  "parsed": true,
+  "top1": false,
+  "top3": true,
+  "group_recall": 1.0,
+  "roots": [
+   "RAN-003",
+   "RAN-016",
+   "RNX-002"
+  ],
+  "grouped": [
+   "RAN-006",
+   "RAN-019",
+   "SVC-003"
+  ],
+  "prompt_tokens": 13683,
+  "completion_tokens": 736,
+  "seconds": 4.5,
+  "answer": {
+   "ranked_roots": [
+    {
+     "incident": "RAN-003",
+     "probable_cause": "External narrowband interference",
+     "confidence": 0.92,
+     "evidence": [
+      "VS.UL.IoTMean busy hour 6.8 dB vs 0.6 dB baseline",
+      "IoT rise > 2 dB over baseline for consecutive ROPs",
+      "IoT narrowband pattern: groups 0-3 raised 9-12 dB, iot_narrowband_index 7.5 dB",
+      "VS.UL.NoiseFloor +3.1 dB at busy hour, normal at night",
+      "rx_branch_spread 1.4 dB (normal) \u2013 rules out RX branch fault",
+      "iot_symbol_slope n/a (FDD) \u2013 no symbol\u2011slope indication of ducting",
+      "VS.UL.IoTLoadCorr 0.86 shows IoT tracks own DL load, but external source still likely"
+     ]
+    },
+    {
+     "incident": "RAN-016",
+     "probable_cause": "PIM interference from own or co\u2011located transmitter",
+     "confidence": 0.78,
+     "evidence": [
+      "IoT correlates with RRU.PrbUsedDl and CARR.MeanTxPwr (IoTLoadCorr 0.86)",
+      "IoT rise present both busy hour and night, but higher during busy hour",
+      "Heavy rain on 2026\u201112\u201102 may have triggered equipment change",
+      "No external event schedule detected; interference pattern is site\u2011specific"
+     ]
+    },
+    {
+     "incident": "RNX-002",
+     "probable_cause": "Remote interference / atmospheric ducting",
+     "confidence": 0.65,
+     "evidence": [
+      "Night\u2011time IoT rise (0.9 dB) could be ducting",
+      "Rain event may cause propagation anomalies",
+      "However, IoT pattern is narrowband and constant across ROPs, more typical of external transmitter"
+     ]
+    }
+   ],
+   "grouped_symptoms": [
+    {
+     "incident": "RAN-006",
+     "where": "S33-n28-C (n28 sector)",
+     "because": "UL BLER increase and UL throughput loss caused by interference"
+    },
+    {
+     "incident": "SVC-003",
+     "where": "Area served by S33-n28-C",
+     "because": "Edge\u2011cell drops observed as UEs lose UL connectivity due to interference"
+    },
+    {
+     "incident": "RAN-019",
+     "where": "VoNR UL on S33-n28-C",
+     "because": "UL packet loss linked to UL BLER degradation"
+    }
+   ],
+   "summary": "The dominant root is RAN-003 \u2013 external narrowband interference affecting the uplink of cell S33-n28-C, evidenced by a large IoT rise on specific PRB groups and corresponding UL KPI degradation. This interference also manifests as symptom incidents RAN-006, SVC-003 and RAN-019 in the same sector and its neighbours."
+  },
+  "raw": null
+ }
+]
