@@ -144,7 +144,7 @@ counters:
   DRB.AirIfDelayDl:         {std: "28.552 5.1.1.1.1", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average DL air-interface delay (DU queueing + HARQ). Rises with congestion and retransmissions."}
   DRB.AirIfDelayUl:         {std: "28.552 5.1.1.1.3", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average UL air-interface delay."}
   DRB.RlcSduDelayDl:        {std: "28.552 5.1.3.3.3", scope: NRCellDU, method: GAUGE, unit: ms, desc: "Average DL delay in the DU."}
-  DRB.PdcpSduDelayDl:       {std: "28.552 5.1.3.3.1", scope: GnbCuUp, method: GAUGE, unit: ms, desc: "Average DL delay in the CU-UP. Rises with CU-UP overload."}
+  DRB.PdcpSduDelayDl:       {std: "28.552 5.1.3.3.1", scope: GnbCuUp, method: GAUGE, unit: ms, per: [snssai], desc: "Average DL delay in the CU-UP (also per S-NSSAI). Rises with CU-UP overload."}
   DRB.PdcpF1DelayDl:        {std: "28.552 5.1.3.3.2", scope: GnbCuUp, method: GAUGE, unit: ms, desc: "Average DL delay on F1-U (CU-UP to DU transport). Rises with midhaul/backhaul problems."}
   DRB.F1UPacketLossRateDl:  {std: "28.552 5.1.3.1.3", scope: GnbCuUp, method: DER, unit: ppm, desc: "DL F1-U packet loss rate."}
   DRB.F1UPacketLossRateUl:  {std: "28.552 5.1.3.1.2", scope: GnbCuUp, method: DER, unit: ppm, desc: "UL F1-U packet loss rate."}
