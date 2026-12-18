@@ -127,6 +127,11 @@ def cards(d, ids):
         for key in ("evidence", "role", "name"):
             if key not in fm:
                 errors.append(f"{p.name}: front matter misses `{key}`")
+        for sig in fm.get("signature") or []:
+            if not known_name(sig.get("name", ""), d):
+                errors.append(f"{p.name}: signature: unknown `{sig.get('name')}`")
+            if sig.get("expect") not in {"high", "low", "rise", "drop", "zero", "present", "absent", "normal", "missing"}:
+                errors.append(f"{p.name}: signature: bad expect {sig.get('expect')!r} for {sig.get('name')}")
         for kind in ("kpis", "counters", "alarms", "changes", "telemetry"):
             for tok in (fm.get("evidence") or {}).get(kind, []) or []:
                 if not known_name(tok, d):
