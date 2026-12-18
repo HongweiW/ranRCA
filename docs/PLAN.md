@@ -1,7 +1,7 @@
 # Plan and progress
 
 ## M1: full knowledge
-- [ ] 1. Incident taxonomy inventory (`knowledge/taxonomy.md`)
+- [x] 1. Incident taxonomy inventory (`knowledge/taxonomy.md`)
 - [ ] 2. Data dictionary: PM counters from TS 28.552, FM alarms, change events, telemetry (`knowledge/dictionary/`)
 - [ ] 3. Card format plus 2-3 pilot cards, checked on Nemotron (`docs/card_format.md`, `eval/pilot/`)
 - [ ] 4. All incident cards plus shared check cards
