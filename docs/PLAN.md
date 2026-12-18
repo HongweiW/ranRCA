@@ -13,6 +13,6 @@
   checklist; the user copies their marks back as Markdown.
 
 ## M2: vertical slice (about 5 incidents end to end)
-- [ ] Generator (medium network, mechanisms plus confounders)
+- [x] Generator (medium network, mechanisms plus confounders): `python -m generator.ranrca_gen --out data/generated/net1`, sanity report `python -m generator.ranrca_gen.check`; design in docs/generator.md, last report in eval/generator_sanity_net1.md
 - [ ] Harness (tools, phases, hypothesis board, gates)
 - [ ] Evaluation and ablation
