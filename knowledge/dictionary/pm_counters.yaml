@@ -7,12 +7,12 @@ expansions:            # values used by `per`
   cause_rrc_estab: [emergency, highPriorityAccess, mt-Access, mo-Signalling, mo-Data, mo-VoiceCall]
   cause_ue_rel: [RadioConnectionWithUeLost, UserInactivity, FailureInRadioInterfaceProcedure, ReleaseDueToCnDetectedMobility, Other]
   snssai: [eMBB, URLLC, mIoT]
-  5qi: ["1", "5", "9"]
-  ssb: ["0", "1", "2", "3", "4", "5", "6", "7"]     # mMIMO cells; other cells use the first 2
-  rx_branch: ["0", "1", "2", "3"]
-  prb_group: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]   # 10 equal groups of the carrier's PRBs
-  ul_symbol: ["0", "1", "2", "3"]   # first UL symbols after the TDD guard period (remote-interference slope)
-  bin6: ["0", "1", "2", "3", "4", "5"]
+  5qi: [5QI1, 5QI5, 5QI9]
+  ssb: [SSB0, SSB1, SSB2, SSB3, SSB4, SSB5, SSB6, SSB7]     # mMIMO cells; other cells use the first 2
+  rx_branch: [Br0, Br1, Br2, Br3]
+  prb_group: [G0, G1, G2, G3, G4, G5, G6, G7, G8, G9]   # 10 equal groups of the carrier's PRBs
+  ul_symbol: [Sym0, Sym1, Sym2, Sym3]   # first UL symbols after the TDD guard period (remote-interference slope)
+  bin6: [Bin0, Bin1, Bin2, Bin3, Bin4, Bin5]
   ho_fail_cause: [HoExeSupTimer, RrcReestabReq, RetrUeCtxtReq, UeCtxtRelCmd]
 
 counters:

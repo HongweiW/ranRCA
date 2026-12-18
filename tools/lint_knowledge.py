@@ -55,16 +55,6 @@ def dictionary():
     changes = load("change_events.yaml")["events"]
     tel = load("telemetry.yaml")["telemetry"]
     names = set(counters) | set(expanded)
-    for k, v in kpis.items():
-        f = v["formula"].split("#")[0]
-        for tok in re.findall(r"\b(?:[A-Z][A-Za-z0-9]*|VS)\.[A-Za-z0-9.\-]+", f):
-            tok = tok.rstrip(".")
-            base = tok
-            # allow a named bin / sub-counter of a known counter: L1M.PHR1.Bin0, QF.RelActNbr.5QI1
-            while base not in names and "." in base:
-                base = base.rsplit(".", 1)[0]
-            if base not in names:
-                errors.append(f"kpis: {k}: unknown counter {tok}")
     return {"counters": counters, "expanded": expanded, "kpis": kpis, "alarms": alarms, "changes": changes,
             "telemetry": tel, "per_cell": per_cell, "per_node": per_node}
 
@@ -75,15 +65,20 @@ def taxonomy_ids():
 
 
 def known_name(tok, d):
+    """Exact match: a KPI, alarm, change, telemetry series, base counter or expanded sub-counter.
+    A sub-counter that sums over the remaining dimensions is allowed (e.g. DRB.EstabSucc.5QI1 for
+    DRB.EstabSucc per 5QI and S-NSSAI)."""
     if tok in d["kpis"] or tok in d["alarms"] or tok in d["changes"] or tok in d["telemetry"]:
         return True
-    base = tok
-    while True:
-        if base in d["counters"] or base in d["expanded"]:
-            return True
-        if "." not in base:
-            return False
-        base = base.rsplit(".", 1)[0]
+    if tok in d["counters"] or tok in d["expanded"]:
+        return True
+    parts = tok.split(".")
+    for n in d["counters"]:
+        if tok.startswith(n + "."):
+            want = tok[len(n) + 1:].split(".")
+            return any(e.startswith(n + ".") and all(w in e[len(n) + 1:].split(".") for w in want)
+                       for e in d["expanded"])
+    return False
 
 
 def cards(d, ids):
@@ -141,6 +136,11 @@ def cards(d, ids):
 
 def main():
     d = dictionary()
+    for k, v in d["kpis"].items():
+        f = v["formula"].split("#")[0]
+        for tok in re.findall(r"\b(?:[A-Z][A-Za-z0-9]*|VS)\.[A-Za-z0-9.\-]+", f):
+            if not known_name(tok.rstrip("."), d):
+                errors.append(f"kpis: {k}: unknown counter {tok}")
     ids = taxonomy_ids()
     have = cards(d, ids)
     print(f"dictionary: {len(d['counters'])} counters, {d['per_cell']} per cell after expansion, "

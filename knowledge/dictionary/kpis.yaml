@@ -159,7 +159,7 @@ kpis:
     unit: dB
     note: "High (> 6 dB) = interference concentrated on a few PRB groups; near 0 with a high VS.UL.IoTMean = wideband."
   iot_symbol_slope:
-    formula: "VS.UL.IoTSymbol.0 - VS.UL.IoTSymbol.3"
+    formula: "VS.UL.IoTSymbol.Sym0 - VS.UL.IoTSymbol.Sym3"
     unit: dB
     note: "> 3 dB with VS.UL.IoTGP high = remote interference (ducting)."
   fh_late_rate:
