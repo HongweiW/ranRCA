@@ -16,6 +16,19 @@ with a rich harness, over a synthetic NR SA network to rank probable root causes
 | `knowledge/cards/incidents/` | One interpretation card per incident: reversed and extended SOP |
 | `knowledge/cards/checks/` | Reusable checks shared by many incidents (e.g. "is the IoT rise narrowband?") |
 | `knowledge/cascade_map.md` | Which incident causes or masks which, and how to tell them apart |
-| `harness/` | LLM agent harness (tools, phases, gates) |
-| `generator/` | Synthetic network and fault generator |
-| `eval/` | Scenarios and scoring |
+| `harness/` | LLM agent harness: detector, case view, shortlist, per-candidate tests, board, verdict, gates, grouping (docs/harness.md) |
+| `ranrca/` | Public interface `ranrca.api` (stored network or live snapshot) and the oCUDU demo adapter (docs/integration.md) |
+| `generator/` | Synthetic NR SA network and fault generator (docs/generator.md); presets `slice`, `wide`, `quiet` |
+| `eval/` | Evaluation runner and queue (`run_eval.py`, `run_all.sh`), results in `eval/results/`, summary in docs/results.md |
+| `tools/` | Knowledge lint, cascade map, SOP export, review builder, robustness variants (`perturb.py`), results builder |
+| `tests/` | Unit tests (`.venv/bin/python -m pytest`) |
+
+## Quick start
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m generator.ranrca_gen --out data/generated/net1 --seed 7                   # M2 slice
+.venv/bin/python -m generator.ranrca_gen --out data/generated/net2 --seed 11 --preset wide    # M3 wide
+# local model: vLLM serving Nemotron at http://localhost:8000/v1 as "nemotron" (RANRCA_LLM_URL / RANRCA_LLM_MODEL)
+PYTHONPATH=. .venv/bin/python eval/run_eval.py --net data/generated/net1 --modes rules,full
+```

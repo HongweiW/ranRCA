@@ -20,6 +20,7 @@ gates in code make up for the small model's limited reasoning.
 | `harness/cards.py` | Card loader: front matter, sections, fingerprint bullets, look-alike rows |
 | `harness/shortlist.py` | Signature match over all 92 cards, plus look-alikes and causes of the best matches |
 | `harness/agent.py` | Phases, hypothesis board, gates, ablation modes |
+| `harness/grouping.py` | Cascade members of the chosen root (effects and co-victims), from the cards and the data |
 | `harness/llm.py` | OpenAI-compatible client, token accounting, JSON parsing |
 
 ## Detector (the trigger)
@@ -29,12 +30,15 @@ It replaces the demo's four alarm rules. It says where and when something is off
 - 13 health KPIs per cell (`kpi.DETECT`) against their baseline; robust z beyond 3.5 in the bad direction, held for 2
   ROPs. Night-time small-number noise is gated by volume (e.g. at least 8 failed RRC setups) and by a minimum relative
   change for load KPIs.
-- Missing PM rows (a cell that reported before), lasting alarms (≥ 15 min, not WARNING, not operator actions).
+- Missing PM rows (a cell that reported before), lasting alarms (≥ 15 min, not WARNING, not operator actions). A
+  MINOR alarm with no KPI impact opens a case of its own only if it lasts 4 h.
 - Per cell, anomalous runs that recur within 18 h with the same main items form one episode (a PIM that shows every busy
   hour is one event).
 - Events are clustered: same or adjacent sites (neighbour relations, microwave chains) with onsets within 2 h; or an
   event that starts within 12 h of an earlier adjacent event that displaces traffic (outage, sleeping cell, PM gap);
   or site-wide PM gaps of one hub starting together (collector failure).
+- Area-wide fronts: events with the same main item starting within 1 h on 4 or more sites of a hub (ducting, rain,
+  collector gaps) form their own case and recur into it within 30 h; they do not absorb local faults.
 
 ## Item states
 
@@ -62,6 +66,11 @@ its counters, which the summary prints as one line.
 6. **Gates (code).** Taxonomy ids; grounding (pilot decision 5: each cited item must name a data item from the summary,
    and quoted numbers must appear there); consistency (the top root must have the best board fit, unless the answer says
    "despite the board" and why). A failed gate returns the answer with the reasons, at most twice.
+7. **Grouping (tool).** `harness/grouping.py` adds the cascade members of the chosen root that the model did not
+   list: the root's `effects` whose signature matches on the case's sites (site-scope effects) or on the root's site
+   and the sites it took down (cell-level effects), and co-victims of cell or cluster roots on the root site and its
+   first-tier neighbours (the card's lead item must agree). Benign and process roots get no cascade. The same tool
+   gives the rules mode its grouping.
 
 ## Ablation modes
 
