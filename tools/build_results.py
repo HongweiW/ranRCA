@@ -3,12 +3,15 @@ eval/results/<run>.md).
 
     python tools/build_results.py
 """
+import csv
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "eval" / "results"
 MODE_ORDER = ["rules", "bare", "tools", "full", "board"]
+NET = {"m2": "net1 slice", "m3": "net2 wide", "m3-ablation": "net2 wide", "m4-noalarm": "net2 no alarms",
+       "m4-lossy": "net2 lossy", "m4-quiet": "net3 quiet"}
 TAGS = [("m2", "net1: vertical slice (5 fault types + confounders)"),
         ("m3", "net2: wide (21 incident types)"),
         ("m3-ablation", "net2: wide, LLM without the harness"),
@@ -48,7 +51,7 @@ def main():
     head = ("| mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms "
             "called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |\n"
             "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-    have = {}
+    have, summary, bytype = {}, [], []
     for tag, title in TAGS:
         out, stem = latest(tag)
         if not out:
@@ -61,7 +64,15 @@ def main():
         have[tag] = out
         L += [f"## {title}", "", f"Run `{stem}`, {len(out['cases'])} detected cases.", "", head]
         for m in sorted(out["modes"], key=lambda m: MODE_ORDER.index(m) if m in MODE_ORDER else 9):
-            L.append(row(m, out["modes"][m]["score"]))
+            sc = out["modes"][m]["score"]
+            L.append(row(m, sc))
+            r3 = lambda x: None if x is None else round(100 * x)        # whole percent, as printed
+            summary.append(dict(network=NET[tag], mode=m, fault_top1_pct=r3(sc["fault_top1"]), fault_top3_pct=r3(sc["fault_top3"]),
+                                detected=sc["detected_faults"], fault_instances=sc["n_fault_truth"],
+                                benign_top1_pct=r3(sc["benign_top1"]), grouping_f1=sc["grouping"]["f1"],
+                                false_alarms=sc["false_alarm_called_fault"], duplicate_cases=sc.get("duplicate_cases"),
+                                llm_calls_per_case=sc["llm_calls_per_case"], tokens_per_case=sc["tokens_per_case"],
+                                seconds_per_case=sc["seconds_per_case"], run=stem))
         L.append("")
     # per-type table for the wide network
     if "m3" in have:
@@ -81,8 +92,17 @@ def main():
                 cells.append(f"{sum(x['top1'] for x in xs)} / {sum(x['top3'] for x in xs)} of {len(xs)}" if xs else "–")
             n = len([r for r in out["modes"][modes[0]]["score"]["rows"] if r["incident"] == t and r["role"] == "root"])
             L.append(f"| {t} | {n} | " + " | ".join(cells) + " |")
+            for m in modes:
+                xs = [r for r in out["modes"][m]["score"]["rows"] if r["incident"] == t and r["role"] == "root" and r["detected"]]
+                bytype.append(dict(incident=t, mode=m, instances=n, detected=len(xs), top1=sum(x["top1"] for x in xs),
+                                   top3=sum(x["top3"] for x in xs)))
         L.append("")
     (ROOT / "docs" / "results.md").write_text("\n".join(L))
+    for name, rows in (("summary.csv", summary), ("by_type.csv", bytype)):
+        with open(RES / name, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
     print("docs/results.md:", ", ".join(have))
 
 
