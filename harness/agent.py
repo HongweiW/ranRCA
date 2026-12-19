@@ -360,12 +360,11 @@ class Agent:
             m = re.search(r"\bS\d{2}\b", w)
             site = s.site_of(w) or (m.group(0) if m else w)
             (kept if g["incident"] in eff and site in sites_ok else dropped).append(g)
-        ans["grouped_symptoms"], ans["groups_dropped_by_gate"] = kept, dropped
-        have = {str(g.get("where", "")) for g in kept}
-        for g in props:
-            if g["where"] not in have:
-                ans["grouped_symptoms"].append({**g, "from": "grouping tool"})
-                have.add(g["where"])
+        # The answer's groups come from the grouping tool. On net1 the model's own groups were mostly downstream
+        # service symptoms on the root's own cell and object lists (grouping precision 0.21); they are kept for the
+        # record, split by the cascade gate.
+        ans["groups_from_model"], ans["groups_dropped_by_gate"] = kept, dropped
+        ans["grouped_symptoms"] = [{**g, "from": "grouping tool"} for g in props]
 
     @staticmethod
     def _finalise(ans, sl):

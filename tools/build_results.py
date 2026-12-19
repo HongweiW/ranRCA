@@ -54,7 +54,8 @@ def main():
             continue
         extra, estem = latest(tag + "-full") if tag == "m2" else (None, None)
         if extra:
-            out["modes"].update(extra["modes"])
+            out["modes"].update(extra["modes"])      # rules and full of the final code replace the first run's
+            out["cases"] = extra["cases"]
             stem += f" + {estem}"
         have[tag] = out
         L += [f"## {title}", "", f"Run `{stem}`, {len(out['cases'])} detected cases.", "", head]

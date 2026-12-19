@@ -169,6 +169,7 @@ def _displaces(e):
 
 FRONT_SITES = 4
 MINOR_ALONE = pd.Timedelta("4h")
+TRANSIENT = pd.Timedelta("2h")
 
 
 def _minor(e):
@@ -250,6 +251,9 @@ def cluster(store, events):
         groups.setdefault(find(i), []).append(events[i])
     cases = []
     for evs in groups.values():
+        if all(e.kind == "kpi" for e in evs) and len({e.obj for e in evs}) == 1 and \
+                max(e.t1 for e in evs) - min(e.t0 for e in evs) < TRANSIENT:
+            continue      # one cell, KPIs only, under 2 h, no alarm or gap: a transient, not a case
         if all(e.kind == "alarm" for e in evs) and all(_minor(e) for e in evs) and \
                 max(e.t1 - e.t0 for e in evs) < MINOR_ALONE:
             continue      # short MINOR alarms with no KPI impact: no case of their own (they join KPI cases)
