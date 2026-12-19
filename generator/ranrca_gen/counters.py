@@ -427,7 +427,8 @@ class Gen:
             sym = 10 * np.log10(self.iot_load_lin + st.inr.mean(-1) + st.sym_inr * dec)
             self.put(f"VS.UL.IoTSymbol.Sym{k}", np.where(self.n78, sym + self.rng.normal(0, 0.1, (T, C)), np.nan) * np.ceil(self.avail))
         self.put("VS.UL.IoTGP", np.where(self.n78, 10 * np.log10(1 + st.inr_gp + 1.4 * st.sym_inr) + 0.2 + self.rng.normal(0, 0.1, (T, C)), np.nan))
-        self.put("VS.UL.NoiseFloor", nf + self.iot_mean_db)
+        # median PRB (dictionary definition): wideband noise moves it, a narrowband source on a few groups does not
+        self.put("VS.UL.NoiseFloor", nf + np.median(self.iot_grp_db, axis=-1))
         rtwp = nf + 10 * np.log10(self.n_prb) + self.iot_mean_db + 10 * np.log10(1 + 0.3 * self.util_ul)
         self.put("VS.UL.RTWP", rtwp)
         n_rx = c.n_rx.to_numpy()

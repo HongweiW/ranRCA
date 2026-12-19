@@ -78,6 +78,9 @@ class SnapshotView:
         self.facts.setdefault(name, []).append({"object": obj or self.cell, "state": st, **info})
         return st, info
 
+    def state_any(self, name):
+        return self.state(name)
+
     def summary(self, extra_items=()):
         out = [f"ANOMALY SUMMARY {self.label}", f"Cell {self.cell}. {self.context}".rstrip(),
                "Values are the current measurement against the cell's own healthy baseline. Items not listed were not "

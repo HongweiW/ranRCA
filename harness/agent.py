@@ -67,9 +67,9 @@ Be strict. "supports" needs the pattern the test describes, with the thresholds 
 a shortlist are wrong: expect to find contradictions.
 Rules:
 - Quote only values that are in the summary. "no data" when the summary does not contain the item.
-- A look-alike row supports this candidate when the data matches the "<candidate> if..." column, and contradicts it when
-  the data matches the look-alike instead.
-- Mark a test decisive when the card calls it decisive or when it alone separates the candidate from a look-alike.
+- A look-alike test says when it SUPPORTS the candidate and when it CONTRADICTS it. Compare the data with both
+  conditions. An alarm or change that the look-alike needs and that is absent ("none") supports the candidate.
+- Mark a fingerprint test decisive when the card calls it decisive.
 Then judge the whole candidate:
 - fit: strong (decisive tests supported, none contradicted), partial, weak, or ruled_out (a decisive test contradicted).
 - role_here: root, symptom (it is happening but caused by something else in the summary), benign, or not_present.
@@ -104,16 +104,18 @@ NAME_RE = re.compile(r"`([^`]+)`")
 
 def _tests_for(card):
     tests = [f"Fingerprint: {b}" for b in card.fingerprint()]
-    tests += [f"Look-alike {a}: discriminator: {d}; {card.id} if: {t}" for a, d, t in card.lookalikes()]
+    tests += [f"Look-alike {a}. SUPPORTS {card.id} when: {t}. CONTRADICTS {card.id} (points to the look-alike) "
+              f"when: {d}" for a, d, t in card.lookalikes()]
     return tests[:14]
 
 
 def _data_for(test, view):
-    """The tool-resolved values of the data items a test names (backticked dictionary names), on the focus cell."""
+    """The tool-resolved values of the data items a test names (backticked dictionary names): cell items on the
+    focus cell, site items on the involved sites (CaseView.state_any)."""
     out = []
     for name in dict.fromkeys(NAME_RE.findall(test)):
         name = name.split(".Bin")[0].split(".Br")[0].split(".G")[0] if name.startswith(("VS.UL.IoTPrbGroup", "VS.UL.RTWPBranch")) else name
-        st, info = view.state(name, view.focus[0])
+        st, info = view.state_any(name)
         if st == "n/a" and info.get("why"):
             continue
         out.append(view.fact_text(name, st, info))
@@ -226,12 +228,16 @@ class Agent:
         obj = obj or {"tests": [], "fit": "weak", "role_here": "not_present", "reason": "unparsed"}
         sup = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "supports")
         con = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "contradicts")
-        dsup = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "supports" and t.get("decisive"))
-        dcon = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "contradicts" and t.get("decisive"))
         for t in obj.get("tests", []):
             n = t.get("n")
             if isinstance(n, int) and 1 <= n <= len(tests):
                 t["test"] = tests[n - 1][:160]
+                # only fingerprint tests can be decisive: the model reads look-alike rows the wrong way round often
+                # enough (net1 M2 run) that one of them must not rule a candidate out on its own
+                if tests[n - 1].startswith("Look-alike"):
+                    t["decisive"] = False
+        dsup = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "supports" and t.get("decisive"))
+        dcon = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "contradicts" and t.get("decisive"))
         llm_fit = obj.get("fit")
         b = {"id": cid, "name": card.name, "role": card.role, "llm_fit": llm_fit, "role_here": obj.get("role_here"),
                 "caused_by": obj.get("caused_by", ""), "reason": obj.get("reason", ""), "supports": sup,
@@ -331,10 +337,23 @@ class Agent:
         """Grouping tool (harness.grouping): add the cascade members of the top root that the model did not list.
         The model's own groups stay; one group per object, the model's first."""
         top = ans["ranked_roots"][0]["incident"] if ans["ranked_roots"] else None
-        if not top:
+        if not top or not hasattr(view, "case"):
             return
-        have = {str(g.get("where", "")) for g in ans["grouped_symptoms"]}
-        for g in propose(view, top):
+        props = propose(view, top)
+        # cascade gate on the model's own groups: the incident must be the root or one of its effects (cascade map),
+        # on the root's site or a site the grouping tool found
+        s = view.s
+        eff = set(all_cards()[top].meta.get("effects") or []) | {top} if top in all_cards() else {top}
+        sites_ok = {s.site_of(g["where"]) or g["where"] for g in props} | {s.cell_site.get(view.focus[0])}
+        kept, dropped = [], []
+        for g in ans["grouped_symptoms"]:
+            w = str(g.get("where", ""))
+            m = re.search(r"\bS\d{2}\b", w)
+            site = s.site_of(w) or (m.group(0) if m else w)
+            (kept if g["incident"] in eff and site in sites_ok else dropped).append(g)
+        ans["grouped_symptoms"], ans["groups_dropped_by_gate"] = kept, dropped
+        have = {str(g.get("where", "")) for g in kept}
+        for g in props:
             if g["where"] not in have:
                 ans["grouped_symptoms"].append({**g, "from": "grouping tool"})
                 have.add(g["where"])

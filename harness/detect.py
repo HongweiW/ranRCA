@@ -258,6 +258,9 @@ def cluster(store, events):
             obj = e.obj[3:] if e.obj.startswith("RU-") else e.obj     # an RU alarm names its cell
             if obj in store.cell_site:
                 targets, w = [obj], (sum(v for v in e.items.values() if isinstance(v, int)) if e.kind == "kpi" else 20)
+            elif e.kind == "pm_missing" or (e.kind == "alarm" and not _minor(e)):
+                # a site that lost PM or raised a MAJOR alarm is more likely the origin than a busy neighbour
+                targets, w = store.site_cells.get(e.site, []), 60
             else:
                 targets, w = store.site_cells.get(e.site, []), 3
             for c in targets:

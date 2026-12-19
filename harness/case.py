@@ -124,6 +124,20 @@ class CaseView:
             self.facts.setdefault(name, []).append({"object": info.get("object", cell), "state": st, **info})
         return self._cache[key]
 
+    def state_any(self, name):
+        """A cell KPI on the focus cell; a site-level item (alarm, change, telemetry, node counter) on the case's
+        sites, focus sites first: the first abnormal reading, else the focus cell's."""
+        kname = ALIAS.get(name, name)
+        if kname in self.s.kpi.columns:
+            return self.state(name, self.focus[0])
+        first = None
+        for cell in self.tel_cells(k=6):
+            st, info = self.state(name, cell)
+            first = first or (st, info)
+            if st not in ("normal", "n/a", "absent"):
+                return st, info
+        return first
+
     def _resolve(self, name, cell):
         site = self.s.cell_site.get(cell, self.sites[0])
         kname = ALIAS.get(name, name)
@@ -391,9 +405,9 @@ class CaseView:
         if extra_items:
             lines = []
             for n in extra_items:
-                for cell in self.focus[:1]:
-                    st, info = self.state(n, cell)
-                    lines.append(self.fact_text(n, st, info))
-            out.append("\nItems the candidate cards ask about (focus cell " + self.focus[0] + "):")
+                st, info = self.state_any(n)
+                lines.append(self.fact_text(n, st, info))
+            out.append("\nItems the candidate cards ask about (cell items on focus cell " + self.focus[0] +
+                       "; site items on the involved sites, the abnormal one if any):")
             out += [f"- {x}" for x in dict.fromkeys(lines)]
         return "\n".join(out)

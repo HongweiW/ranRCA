@@ -1,6 +1,6 @@
 # Sanity report: net1
 
-rows {'pm_cell': 400140, 'pm_node': 128099, 'fm': 183, 'changes': 129, 'telemetry': 2522990}, counter columns 392, missing []
+rows {'pm_cell': 400140, 'pm_node': 128099, 'fm': 183, 'changes': 129, 'telemetry': 2641200}, counter columns 392, missing []
 
 ## Baseline (quiet week)
 

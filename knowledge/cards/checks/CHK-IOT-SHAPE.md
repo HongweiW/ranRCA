@@ -19,7 +19,8 @@ Look at the rise in four directions, in this order. Each one sorts out one look-
    - Index > 6 dB, noise floor normal → narrowband (RAN-003, or RAN-016 if step 4 says load-driven).
    - Index < 3 dB and noise floor up > 3 dB → wideband (RAN-004).
 3. **Across UL symbols:** `iot_symbol_slope` and `VS.UL.IoTGP`.
-   - Slope > 3 dB and guard period raised → remote or cross-link interference. Night-time over many cells of a region
+   - Slope > 3 dB and guard-period IoT above the carrier IoT → remote or cross-link interference. (A constant external
+     source raises the guard period too, by about the carrier IoT: on its own that is not remote interference.) Night-time over many cells of a region
      → RNX-002. Starting at a neighbour's TDD change or sync loss → RNX-003 (or RAN-010 at that neighbour).
 4. **Across time against our own load:** `VS.UL.IoTLoadCorr`, and IoT by hour against `RRU.PrbUsedDl` by hour.
    - Correlation > 0.6 (IoT rises with our DL load) → PIM (RAN-016).
