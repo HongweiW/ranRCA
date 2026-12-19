@@ -8,10 +8,10 @@ changed along the way and why, and what is still open.
 | Target | net1 (slice, 5 fault types) | net2 (wide, 21 incident types) |
 |---|---|---|
 | Fault top-3 ≥ 85 % | 100 % | 93 % |
-| Fault top-1 ≥ 65 % | 94 % | 79 % |
-| Grouping F1 ≥ 0.8 | 0.82 | 0.57 (missed) |
+| Fault top-1 ≥ 65 % | 100 % | 79 % |
+| Grouping F1 ≥ 0.8 | 0.80 | 0.57 (missed) |
 | False alarms | 2 cases called fault (one-cell KPI blips of 2-3.5 h) | 0, plus 9 duplicate cases of real incidents |
-| Cost per incident | 2.3 LLM calls, about 39k tokens, about 6 min wall with 8 in parallel on one GH200 | 2.3 calls, about 41k tokens |
+| Cost per incident | 2.1 LLM calls, about 34k tokens, about 5 min wall with 8 in parallel on one GH200 | 2.3 calls, about 41k tokens |
 
 Robustness on net2 (full mode):
 
@@ -35,7 +35,11 @@ On net1, with the same anomaly summary for every mode (fault top-1 / top-3):
 - tools (LLM, summary + shortlisted cards in one prompt): 100 / 100 %
 - board (the M2 design: one LLM call per candidate on its fingerprint and look-alike tests, hypothesis board with
   fit computed in code, verdict, gates including board consistency): 56 / 100 %, at 10.6 calls and 72k tokens
-- full (final): tools inside the code gates, plus the grouping tool and the cascade gate: 94 / 100 %, grouping 0.82
+- full (final): tools inside the code gates, plus the grouping tool and the cascade gate: 100 / 100 %, grouping 0.80
+  (an earlier full run on the same data gave 94 % / 0.82: run-to-run spread is about one case in 18)
+
+On net2 (m3-ablation run): rules 53 / 84 %, bare 40 / 56 %, tools 79 / 93 %, full 79 / 93 %. Tools and full rank
+the same; full adds the grouping (F1 0.57 against 0.10) and the gates (0 false alarms in both).
 
 The small model is good at ranking a handful of well-described candidates against a compact, pre-computed summary.
 It is poor at long chains of individual judgements. Asked to answer 10-14 tests per candidate, it marked generic
