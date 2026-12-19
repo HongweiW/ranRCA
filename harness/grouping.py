@@ -17,7 +17,7 @@ CO_VICTIM_MIN = 0.3
 MAX_CELLS = 40
 
 
-def propose(view, root, min_score=MIN_SCORE, max_out=16):
+def propose(view, root, min_score=MIN_SCORE, max_out=32):
     cards = all_cards()
     if root not in cards or not hasattr(view, "case"):
         return []
