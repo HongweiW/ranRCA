@@ -309,14 +309,20 @@ const TABS = {
       add('Harness', 'Gates', 'shortlist order is the answer (no LLM)', () => '<p>rules mode: the first three shortlist ids are the ranked roots.</p>');
     } else if (calls.length) {
       const hist = a.gate_history || [];
+      let gi = 0, bad = 0;
       calls.forEach((call, k) => {
-        const user = call.messages.filter((x) => x.role === 'user').pop();
         add('Harness', 'LLM', `call ${k + 1}: ${call.prompt_tokens.toLocaleString()} prompt tokens`, () => msgHtml(call), k ? 'back' : '');
-        add('LLM', 'Gates', `reply: ${call.completion_tokens.toLocaleString()} tokens, ${call.seconds} s${call.parsed ? '' : ' (not JSON)'}`, () => `<pre>${esc(call.reply)}</pre>`);
-        const g = hist[k];
-        if (g && g.problems.length) add('Gates', 'LLM', `${g.problems.length} problems → answer again`, () => `<ul>${g.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`, 'fail');
-        else if (g) add('Gates', 'Harness', 'passed', () => '<p class="ok">All gates passed.</p>');
-        void user;
+        // llm.chat asks again (up to 2 more times) inside one attempt when the reply is not one JSON object;
+        // the gates run once per attempt, after its last call
+        bad = call.parsed ? 0 : bad + 1;
+        const endOfAttempt = call.parsed || bad === 3 || k === calls.length - 1;
+        if (!call.parsed) add('LLM', 'Harness', `reply not valid JSON (${call.completion_tokens.toLocaleString()} tokens)${endOfAttempt ? '' : ' → ask again'}`, () => `<pre>${esc(call.reply)}</pre>`, 'fail');
+        else add('LLM', 'Gates', `reply: ${call.completion_tokens.toLocaleString()} tokens, ${call.seconds} s`, () => `<pre>${esc(call.reply)}</pre>`);
+        if (!endOfAttempt) return;
+        bad = 0;
+        const g = hist[gi++];
+        if (g && g.problems.length) add('Gates', 'LLM', `${g.problems.length} problem${g.problems.length > 1 ? 's' : ''} → answer again`, () => `<ul>${g.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`, 'fail');
+        else if (g) add('Gates', 'Harness', 'all gates passed', () => '<p class="ok">All gates passed.</p>');
       });
     } else {
       add('Harness', 'LLM', 'shortlist + cards + summary', () => `<p class="muted">This saved run did not record the messages. Run the mode live above to capture them. The summary the model read:</p><pre>${esc(r.summary || '')}</pre>`);

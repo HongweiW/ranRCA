@@ -86,6 +86,18 @@ when merging.
   where the evaluation caught a mismatch. The oCUDU anchor (docs/integration.md) is the one link to real counters
   so far.
 
+## Found with the verification UI
+
+- **Reasoning runs out of budget.** The deciding call runs with reasoning on and a 12,000-token cap. On net2, 58 of 66
+  full-mode cases needed a second call, and every one of them used at least 12,000 completion tokens: the first call
+  spends its whole budget reasoning and returns no answer, and `llm.chat` asks again. Completion tokens are 59 % of all
+  tokens. The answers are right (the retry succeeds), but about 40 % of the time and tokens per case is wasted. One
+  live run (net2 C010) needed three empty calls before the gate asked for a fresh attempt. Under test: the same run with
+  reasoning off (`--no-think`, tag m3-nothink); other options are a larger cap or a reasoning budget.
+- **Grouping drops correct model groups.** On net2 C010 the grouping tool found 1 of the 3 cells the GPS loss took off
+  air; the model's own groups named all three and the cascade gate kept them, but the answer uses only the tool's
+  groups. Merging the gate-kept model groups with the tool's proposals is the next grouping change to measure.
+
 ## Questions for the user's review
 
 1. RNX-018 vs CMP-008: is "a co-scheduled workload starves the DU" CMP-008 as root (our cascade map), or would your
