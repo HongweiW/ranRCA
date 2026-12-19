@@ -16,6 +16,7 @@ Writes eval/results/<net>-<timestamp>.json and eval/results/<net>-<timestamp>.md
 """
 import argparse
 import json
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from harness import detect  # noqa: E402
-from harness.agent import Agent  # noqa: E402
+from harness.agent import NUM_RE, Agent  # noqa: E402
 from harness.cards import taxonomy  # noqa: E402
 from harness.features import Baselines  # noqa: E402
 from harness.store import NetStore  # noqa: E402
@@ -111,6 +112,29 @@ def run_mode(store, base, cases, by_case, mode, jobs, think):
     return res
 
 
+def grounded(ev, summary):
+    """Evidence quality: the item names a data item of the summary and every number it quotes is in the summary."""
+    names = re.findall(r"[A-Za-z][\w.\-]*[._][\w.\-]+|[A-Z][A-Z_]{3,}", ev)
+    if not names or not any(n in summary for n in names):
+        return False
+    nums = [n for n in NUM_RE.findall(ev) if not re.fullmatch(r"\d", n)]
+    return all(n in summary for n in nums)
+
+
+def evidence_quality(results):
+    n_ans = n_ev = n_ok = 0
+    for r in results:
+        roots = r["answer"].get("ranked_roots") or []
+        if not roots or roots[0].get("padded") or not r.get("summary"):
+            continue
+        evs = [str(e) for e in roots[0].get("evidence") or []]
+        n_ans += 1
+        n_ev += len(evs)
+        n_ok += sum(grounded(e, r["summary"]) for e in evs)
+    return {"answers": n_ans, "evidence_per_answer": round(n_ev / n_ans, 1) if n_ans else None,
+            "grounded_share": round(n_ok / n_ev, 3) if n_ev else None}
+
+
 def score(store, cases, truth, prim, by_case, results):
     by = {r["case"]: r for r in results}
     rows = []
@@ -168,6 +192,7 @@ def score(store, cases, truth, prim, by_case, results):
         "llm_calls_per_case": round(sum(r["usage"].get("calls", 0) for r in use) / max(1, len(use)), 1),
         "seconds_per_case": round(sum(r.get("seconds", 0) for r in results) / max(1, len(results)), 1),
         "errors": sum(1 for r in results if r.get("error")),
+        "evidence": evidence_quality(results),
         "rows": rows, "false_alarms": fa_rows,
     }
 
@@ -181,7 +206,23 @@ def main():
     ap.add_argument("--no-think", action="store_true")
     ap.add_argument("--tag", default="")
     ap.add_argument("--report", help="rewrite the .md report of a saved .json run and exit")
+    ap.add_argument("--rescore", help="recompute the scores of a saved .json run (same detector), rewrite .json and .md")
     a = ap.parse_args()
+    if a.rescore:
+        p = Path(a.rescore)
+        out = json.loads(p.read_text())
+        store = NetStore(Path(out["net"]))
+        base = Baselines(store)
+        cases = detect.scan(store, base)
+        truth = json.loads((Path(out["net"]) / "truth.json").read_text())
+        prim, by_case = match_cases(store, cases, truth)
+        for m, d in out["modes"].items():
+            wall = d["score"].get("wall_seconds")
+            d["score"] = score(store, cases, truth, prim, by_case, d["results"])
+            d["score"]["wall_seconds"] = wall
+        p.write_text(json.dumps(out, indent=1, default=str))
+        p.with_suffix(".md").write_text(report(out))
+        return
     if a.report:
         p = Path(a.report)
         p.with_suffix(".md").write_text(report(json.loads(p.read_text())))
@@ -222,14 +263,15 @@ def main():
 def report(out):
     """Markdown report from a saved run (also: python eval/run_eval.py --report <json>)."""
     L = [f"# Evaluation: {out['net']}", "", "| mode | fault top-1 | fault top-3 | detected faults | benign/process top-1 | "
-         "top-3 | grouping P / R / F1 | false alarms called fault | LLM calls / case | tokens / case | s / case |",
-         "|---|---|---|---|---|---|---|---|---|---|---|"]
+         "top-3 | grouping P / R / F1 | false alarms called fault | evidence grounded | LLM calls / case | tokens / case | "
+         "s / case |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for m, d in out["modes"].items():
         s = d["score"]
         g = s["grouping"]
         L.append(f"| {m} | {s['fault_top1']} | {s['fault_top3']} | {s['detected_faults']}/{s['n_fault_truth']} | "
                  f"{s['benign_top1']} | {s['benign_top3']} | {g['precision']} / {g['recall']} / {g['f1']} | "
-                 f"{s['false_alarm_called_fault']}/{s['false_alarm_cases']} | {s['llm_calls_per_case']} | "
+                 f"{s['false_alarm_called_fault']}/{s['false_alarm_cases']} | "
+                 f"{(s.get('evidence') or {}).get('grounded_share')} | {s['llm_calls_per_case']} | "
                  f"{s['tokens_per_case']} | {s['seconds_per_case']} |")
     L += ["", "Top-1 / top-3 over detected instances; the `_all` variants in the JSON count undetected faults as misses.", ""]
     modes = list(out["modes"])
