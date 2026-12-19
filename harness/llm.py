@@ -25,6 +25,7 @@ class Usage:
     def __init__(self):
         self.calls = self.prompt = self.completion = 0
         self.seconds = 0.0
+        self.log = []          # every call: messages sent, reply, tokens, seconds (the UI's message flow)
         self._l = threading.Lock()
 
     def add(self, p, c, s):
@@ -65,9 +66,13 @@ def chat(messages, think=False, max_tokens=4000, temperature=0.3, usage=None, re
         content = r.choices[0].message.content or ""
         if "</think>" in content:
             content = content.split("</think>", 1)[1]
+        obj = parse_json(content)
         if usage is not None:
             usage.add(r.usage.prompt_tokens, r.usage.completion_tokens, time.time() - t0)
-        obj = parse_json(content)
+            with usage._l:
+                usage.log.append({"t": round(t0, 2), "messages": [dict(m) for m in messages], "reply": content,
+                                  "prompt_tokens": r.usage.prompt_tokens, "completion_tokens": r.usage.completion_tokens,
+                                  "seconds": round(time.time() - t0, 1), "parsed": obj is not None})
         if obj is not None:
             return obj, content
         last = content

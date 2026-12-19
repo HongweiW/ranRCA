@@ -165,11 +165,22 @@ class Agent:
         a detected case of a stored network (CaseView) or a live snapshot (ranrca.snapshot.SnapshotView)."""
         t0 = time.time()
         usage = llm.Usage()
+        trace = []            # the phases in order, with what each produced (shown by the UI)
+
+        def step(name, t, **note):
+            trace.append({"step": name, "ms": round(1000 * (time.time() - t)), **note})
+
+        t = time.time()
         sl, scores = shortlist(view)
+        step("shortlist", t, focus=list(view.focus), ids=sl)
+        t = time.time()
         extra = self._extra_items(sl)
         summary = view.summary(extra_items=extra if self.mode in ("tools", "full", "board") else ())
+        step("summary", t, chars=len(summary), extra_items=extra if self.mode in ("tools", "full", "board") else [])
         res = Result(case=label, mode=self.mode, shortlist=sl,
-                     signature_scores=[{"id": r["id"], "score": r["score"]} for r in scores[:12]])
+                     signature_scores=[{"id": r["id"], "score": r["score"]} for r in scores[:12]],
+                     signature_detail=[{k: r[k] for k in ("id", "score", "cell", "items", "positives")} for r in scores[:12]])
+        t = time.time()
         if self.mode == "rules":
             ans = {"ranked_roots": [{"incident": i, "evidence": [], "confidence": None} for i in sl[:3]],
                    "grouped_symptoms": [], "summary": "signature match only"}
@@ -187,11 +198,18 @@ class Agent:
             board = self._test_all(sl, summary, usage, view, scores)
             res["board"] = board
             ans = self._verdict(sl, board, summary, view, usage)
+        step("decide", t, llm_calls=usage.calls, gate_history=ans.get("gate_history", []))
+        t = time.time()
         ans = self._finalise(ans, sl)
+        step("finalise", t, roots=[r["incident"] for r in ans["ranked_roots"]],
+             padded=[r["incident"] for r in ans["ranked_roots"] if r.get("padded")])
         if self.mode in ("rules", "full", "board"):
+            t = time.time()
             self._add_groups(ans, view)
+            step("grouping", t, proposals=len(ans["grouped_symptoms"]), model_kept=len(ans.get("groups_from_model", [])),
+                 model_dropped=len(ans.get("groups_dropped_by_gate", [])))
         res.update(answer=ans, summary_tokens=len(summary) // 4, usage=usage.to_dict(),
-                   seconds=round(time.time() - t0, 1), summary=summary)
+                   seconds=round(time.time() - t0, 1), summary=summary, trace=trace, llm_calls=usage.log)
         return res
 
     def _extra_items(self, sl):
@@ -287,13 +305,16 @@ class Agent:
     def _gated(self, system, user, sl, board, summary, view, usage):
         """One deciding call with the gates around it: a failed gate returns the answer with the reasons (twice)."""
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user + "\n\nAnswer with the JSON object."}]
-        ans = None
+        ans, history = None, []
         for attempt in range(3):
             obj, raw = llm.chat(msgs, think=self.think, max_tokens=12000, usage=usage)
             ans = obj or {"ranked_roots": [], "grouped_symptoms": [], "summary": "unparsed", "raw": raw[:1500]}
             problems = self.gates(ans, sl, board, view, summary)
+            history.append({"attempt": attempt + 1, "top": [str(r.get("incident")) for r in (ans.get("ranked_roots") or [])[:3]],
+                            "problems": problems})
             ans["gate_problems"] = problems
             ans["attempts"] = attempt + 1
+            ans["gate_history"] = history
             if not problems:
                 break
             msgs = msgs + [{"role": "assistant", "content": raw[-3000:]},
