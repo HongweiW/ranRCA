@@ -1,0 +1,80 @@
+# Harness (M2)
+
+The harness turns raw network data into a ranked root-cause answer with the local Nemotron (vLLM, 32k context). Tools do
+the number crunching and compression; judgement comes from the interpretation cards; fixed phases, a hypothesis board and
+gates in code make up for the small model's limited reasoning.
+
+```
+.venv/bin/python eval/run_eval.py --net data/generated/net1 --modes rules,bare,tools,full --jobs 6
+```
+
+## Modules
+
+| Module | Role |
+|---|---|
+| `harness/store.py` | Read-only access to one network: topology, KPIs per cell and ROP (computed once, cached in `<net>/cache/`), node PM, FM, change log, telemetry |
+| `harness/kpi.py` | KPI formulas from `knowledge/dictionary/kpis.yaml`, plus how each KPI reads (unit, bad direction, minimum meaningful change) |
+| `harness/features.py` | Baselines (same 15-min slot on earlier days of the same day type, up to 21 days; median and robust spread) and the match rules between a card's expected state and the observed state |
+| `harness/detect.py` | Network-wide detector: KPI deviations held for 2 ROPs, missing PM, lasting alarms; per-cell episodes; clustering into cases |
+| `harness/case.py` | One case: resolves any data item a card names (KPI, counter, node counter, alarm, change, telemetry) into a state with its numbers; writes the anomaly summary the LLM reads |
+| `harness/cards.py` | Card loader: front matter, sections, fingerprint bullets, look-alike rows |
+| `harness/shortlist.py` | Signature match over all 92 cards, plus look-alikes and causes of the best matches |
+| `harness/agent.py` | Phases, hypothesis board, gates, ablation modes |
+| `harness/llm.py` | OpenAI-compatible client, token accounting, JSON parsing |
+
+## Detector (the trigger)
+
+It replaces the demo's four alarm rules. It says where and when something is off, not what it is.
+
+- 13 health KPIs per cell (`kpi.DETECT`) against their baseline; robust z beyond 3.5 in the bad direction, held for 2
+  ROPs. Night-time small-number noise is gated by volume (e.g. at least 8 failed RRC setups) and by a minimum relative
+  change for load KPIs.
+- Missing PM rows (a cell that reported before), lasting alarms (≥ 15 min, not WARNING, not operator actions).
+- Per cell, anomalous runs that recur within 18 h with the same main items form one episode (a PIM that shows every busy
+  hour is one event).
+- Events are clustered: same or adjacent sites (neighbour relations, microwave chains) with onsets within 2 h; or an
+  event that starts within 12 h of an earlier adjacent event that displaces traffic (outage, sleeping cell, PM gap);
+  or site-wide PM gaps of one hub starting together (collector failure).
+
+## Item states
+
+Every name in a card signature resolves to one state on a focus cell: `rise | drop | high | low | zero | normal |
+missing | present | absent | n/a`. A change must hold for 3 ROPs (rolling median of the z-score). "high"/"low" use the
+absolute thresholds the cards give (e.g. `iot_narrowband_index` > 6 dB, `rx_branch_spread` > 3 dB). "zero" is reported
+only for items where zero is bad (availability, traffic, voltage). A cell whose PM rows are missing is "missing" for all
+its counters, which the summary prints as one line.
+
+## Phases (full mode)
+
+1. **Triage (tool).** Case view and anomaly summary: focus cells (most anomalous first, up to 3), their KPIs outside the
+   baseline, the normal discriminators, first-tier neighbours, infrastructure telemetry per site, alarms, changes, and the
+   items the shortlisted cards ask about.
+2. **Shortlist (tool).** Pilot decision 2: signature score for every card, top 6 plus look-alikes and causes of the top 3
+   (up to 10). The LLM never picks candidates from the bare taxonomy.
+3. **Test (LLM, one call per candidate, reasoning off, in parallel).** Pilot decision 4: each fingerprint bullet and
+   each look-alike row is a numbered test. The tool resolves the backticked data items of every test and prints their
+   values under it, so the model compares numbers it is given rather than searching the summary.
+4. **Board (code).** Supports and contradictions (decisive ones counted apart), the signature score, and the cascade
+   links between candidates. The fit is computed in code: ruled out if a decisive test is contradicted; strong if
+   decisive support and no contradiction; partial if more support than contradiction; weak otherwise. (Letting the model
+   grade its own fit made nearly every candidate "strong".)
+5. **Verdict (LLM, reasoning on).** Pilot decision 6. Ranks 3 roots, groups the symptoms, cites evidence.
+6. **Gates (code).** Taxonomy ids; grounding (pilot decision 5: each cited item must name a data item from the summary,
+   and quoted numbers must appear there); consistency (the top root must have the best board fit, unless the answer says
+   "despite the board" and why). A failed gate returns the answer with the reasons, at most twice.
+
+## Ablation modes
+
+| Mode | What the model gets |
+|---|---|
+| `rules` | No LLM: the shortlist order is the answer |
+| `bare` | Taxonomy (one line per incident) + anomaly summary |
+| `tools` | Summary + shortlist + the compact cards of the top 7 candidates in one prompt |
+| `full` | All phases above |
+
+## Evaluation (`eval/run_eval.py`)
+
+Truth instances are matched to the detected case on their site with overlapping time and the closest onset. Fault
+roots are scored on top-1 / top-3 of the incident id; benign and process instances (special event, data gap, maintenance)
+are scored the same way but reported apart. Grouping precision / recall / F1 is on (incident, object) pairs of the truth
+members. Cases with no truth instance are false-alarm cases: a fault id as top root counts against the system.

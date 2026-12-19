@@ -5,3 +5,5 @@ data/generated/
 *.parquet
 *.duckdb
 .env
+eval/results/*.json
+eval/results/*.log

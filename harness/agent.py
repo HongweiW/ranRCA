@@ -1,0 +1,343 @@
+"""The RCA agent: fixed phases, a hypothesis/evidence board and process gates around the local LLM.
+
+Phases (full harness):
+  1 triage     (tool)  case view and anomaly summary
+  2 shortlist  (tool)  signature match over all cards + look-alikes and upstream causes of the best matches
+  3 test       (LLM, one call per candidate, reasoning off)  the candidate's fingerprint bullets and look-alike rows
+               are answered one by one against the summary: supports / contradicts / no data
+  4 board      (code)  the answers, the signature score and the cascade links between candidates on one page
+  5 verdict    (LLM, reasoning on)  rank 3 roots, group symptoms under the root, cite evidence
+  6 gates      (code)  taxonomy, grounding (cited items must exist in the data), consistency with the board;
+               a failed gate sends the answer back once with the reason
+
+Ablation modes: rules (shortlist score only, no LLM), bare (LLM + taxonomy + summary), tools (LLM + summary + the
+shortlisted cards in one prompt), full (all phases).
+"""
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from . import llm
+from .case import CaseView
+from .cards import all_cards, taxonomy, taxonomy_text
+from .shortlist import shortlist
+
+ROLE_TXT = """Roles: root = a fault that starts a chain; symptom = a consequence of another incident; benign = no fault
+(real traffic, weather, data collection gap); process = planned work (maintenance)."""
+
+ANSWER_SPEC = """Answer with one JSON object only:
+{"ranked_roots": [{"incident": "<taxonomy id, e.g. RAN-003>", "object": "<cell, site or area>", "probable_cause": "<short>",
+                   "confidence": <0..1>, "evidence": ["<data item name>: <value from the summary>", ...]}],
+ "grouped_symptoms": [{"incident": "<id>", "where": "<cells or site>", "because": "<short>"}],
+ "summary": "<two sentences>"}
+grouped_symptoms lists every consequence of the first root, one entry per incident and object: the same incident on
+other cells it also hits, power or battery symptoms of a power fault (PWR-003), outages it caused (RAN-001 per site,
+RAN-002 per cell), neighbour congestion (RAN-005), HO failures on neighbours (RAN-006). Use the taxonomy id of the
+consequence, and in "where" the exact cell or site id from the summary.
+Give exactly 3 ranked roots, most likely first. A benign or process explanation (special event, data gap, maintenance,
+weather) is a valid root when no fault is needed to explain the data."""
+
+BARE_SYS = f"""You are a NOC root-cause analyst for a 5G NR SA radio network. You get an anomaly summary prepared by data
+tools (values already compared with their baseline) and the incident taxonomy. Decide which incident is the ROOT of what
+the summary shows, and which other incidents are its consequences.
+Rules:
+- Use only incident ids from the taxonomy.
+- The root is the earliest fault that explains the rest. Symptoms are grouped under the root, not ranked as roots.
+- Evidence must quote data items and values that are in the summary. Do not invent data.
+{ROLE_TXT}
+{ANSWER_SPEC}"""
+
+TOOLS_SYS = f"""You are a NOC root-cause analyst for a 5G NR SA radio network. You get an anomaly summary prepared by data
+tools, a shortlist of candidate incidents found by matching the data against signatures, and the interpretation card of
+each candidate (how to read the data for that incident and how to tell it from look-alikes).
+Rules:
+- Test each candidate against its card's fingerprint and look-alike table before you decide.
+- Use only incident ids from the shortlist or the cards' cascade sections.
+- The root is the earliest fault that explains the rest. Symptoms are grouped under the root, not ranked as roots.
+- Evidence must quote data items and values that are in the summary. Do not invent data.
+{ROLE_TXT}
+{ANSWER_SPEC}"""
+
+TEST_SYS = """You check ONE candidate incident against the data of a radio network case. You get the candidate's card and
+an anomaly summary. Go through the numbered tests one by one. For each test, read the tool values given under it (and
+the summary), quote them, and say whether the data supports it, contradicts it, or there is no data for it.
+Be strict. "supports" needs the pattern the test describes, with the thresholds it gives (e.g. "> 6 dB" is not met by
+3.6 dB). "normal" or a change in the other direction contradicts a test that expects a rise or drop. Most candidates on
+a shortlist are wrong: expect to find contradictions.
+Rules:
+- Quote only values that are in the summary. "no data" when the summary does not contain the item.
+- A look-alike row supports this candidate when the data matches the "<candidate> if..." column, and contradicts it when
+  the data matches the look-alike instead.
+- Mark a test decisive when the card calls it decisive or when it alone separates the candidate from a look-alike.
+Then judge the whole candidate:
+- fit: strong (decisive tests supported, none contradicted), partial, weak, or ruled_out (a decisive test contradicted).
+- role_here: root, symptom (it is happening but caused by something else in the summary), benign, or not_present.
+Answer with one JSON object only:
+{"tests": [{"n": <test number>, "data": "<item: value from the summary>", "verdict": "supports|contradicts|no data",
+            "decisive": true|false}],
+ "fit": "strong|partial|weak|ruled_out", "role_here": "root|symptom|benign|not_present",
+ "caused_by": "<incident id if role_here is symptom, else empty>", "reason": "<one sentence>"}"""
+
+VERDICT_SYS = f"""You are a NOC root-cause analyst for a 5G NR SA radio network. The candidates for this case were
+tested one by one against their interpretation cards; the results are on the hypothesis board. Decide the ranking.
+Rules:
+- Prefer candidates with strong fit and decisive support. A candidate ruled out by a decisive contradiction ranks low
+  unless the board's contradiction is wrong (then say why in probable_cause).
+- The root is the earliest fault that explains the rest. A candidate marked "symptom" belongs under its root in
+  grouped_symptoms, not in ranked_roots, unless its root is not among the candidates.
+- Use the cascade links on the board: if A causes B and both are present, A is the root.
+- Evidence must quote data items and values that are in the summary. Do not invent data.
+{ROLE_TXT}
+{ANSWER_SPEC}"""
+
+ID_RE = re.compile(r"\b(?:RAN|SVC|PWR|ENV|TRN|CMP|SIG|CORE|RNX)-\d{3}\b")
+NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+class Result(dict):
+    pass
+
+
+NAME_RE = re.compile(r"`([^`]+)`")
+
+
+def _tests_for(card):
+    tests = [f"Fingerprint: {b}" for b in card.fingerprint()]
+    tests += [f"Look-alike {a}: discriminator: {d}; {card.id} if: {t}" for a, d, t in card.lookalikes()]
+    return tests[:14]
+
+
+def _data_for(test, view):
+    """The tool-resolved values of the data items a test names (backticked dictionary names), on the focus cell."""
+    out = []
+    for name in dict.fromkeys(NAME_RE.findall(test)):
+        name = name.split(".Bin")[0].split(".Br")[0].split(".G")[0] if name.startswith(("VS.UL.IoTPrbGroup", "VS.UL.RTWPBranch")) else name
+        st, info = view.state(name, view.focus[0])
+        if st == "n/a" and info.get("why"):
+            continue
+        out.append(view.fact_text(name, st, info))
+    return "; ".join(out[:5])
+
+
+def fit_of(b):
+    """Fit computed from the test answers (a process gate in code, not left to the model)."""
+    if b["decisive_contradicts"] > 0:
+        return "ruled_out"
+    if b["decisive_supports"] > 0 and b["contradicts"] == 0:
+        return "strong"
+    if b["supports"] > b["contradicts"]:
+        return "partial"
+    return "weak"
+
+
+def _relations_text(ids):
+    cards = all_cards()
+    lines = []
+    for i in ids:
+        c = cards.get(i)
+        if not c:
+            continue
+        cause = [x for x in (c.meta.get("causes") or []) if x in ids]
+        eff = [x for x in (c.meta.get("effects") or []) if x in ids]
+        if cause or eff:
+            lines.append(f"- {i}: can be caused by {', '.join(cause) or '-'}; can cause {', '.join(eff) or '-'}")
+    return "\n".join(lines) or "- none among the candidates"
+
+
+class Agent:
+    def __init__(self, store, base, mode="full", think_verdict=True, workers=8):
+        self.s, self.b, self.mode = store, base, mode
+        self.think = think_verdict
+        self.workers = workers
+
+    # ------------------------------------------------------------------ main entry
+    def run(self, case):
+        t0 = time.time()
+        usage = llm.Usage()
+        view = CaseView(self.s, self.b, case)
+        sl, scores = shortlist(view)
+        extra = self._extra_items(sl)
+        summary = view.summary(extra_items=extra if self.mode in ("tools", "full") else ())
+        res = Result(case=case.cid, mode=self.mode, shortlist=sl,
+                     signature_scores=[{"id": r["id"], "score": r["score"]} for r in scores[:12]])
+        if self.mode == "rules":
+            ans = {"ranked_roots": [{"incident": i, "evidence": [], "confidence": None} for i in sl[:3]],
+                   "grouped_symptoms": [], "summary": "signature match only"}
+        elif self.mode == "bare":
+            ans = self._single(BARE_SYS, f"TAXONOMY\n{taxonomy_text()}\n\n=====\n\n{summary}", usage)
+        elif self.mode == "tools":
+            cards = all_cards()
+            ref = "\n\n-----\n\n".join(cards[i].compact() for i in sl[:7] if i in cards)
+            ans = self._single(TOOLS_SYS, f"SHORTLIST (best signature match first): {', '.join(sl)}\n\nCARDS\n\n{ref}"
+                                          f"\n\n=====\n\n{summary}", usage)
+        else:
+            board = self._test_all(sl, summary, usage, view, scores)
+            res["board"] = board
+            ans = self._verdict(sl, board, summary, view, usage)
+        ans = self._finalise(ans, sl)
+        res.update(answer=ans, summary_tokens=len(summary) // 4, usage=usage.to_dict(),
+                   seconds=round(time.time() - t0, 1), summary=summary)
+        return res
+
+    def _extra_items(self, sl):
+        cards = all_cards()
+        names = []
+        for i in sl[:8]:
+            c = cards.get(i)
+            if not c:
+                continue
+            names += [s["name"] for s in c.meta.get("signature", []) or []]
+            ev = c.meta.get("evidence", {}) or {}
+            names += (ev.get("kpis") or [])[:4] + (ev.get("telemetry") or [])[:3]
+        return list(dict.fromkeys(names))[:45]
+
+    # ------------------------------------------------------------------ single-prompt modes
+    def _single(self, system, user, usage):
+        obj, raw = llm.chat([{"role": "system", "content": system},
+                             {"role": "user", "content": user + "\n\nAnswer with the JSON object."}],
+                            think=self.think, max_tokens=12000, usage=usage)
+        return obj or {"ranked_roots": [], "grouped_symptoms": [], "summary": "unparsed", "raw": raw[:1500]}
+
+    # ------------------------------------------------------------------ phase 3: test each candidate
+    @staticmethod
+    def _test_list(cid, view):
+        """Numbered tests with the tool values they need (computed here, in one thread)."""
+        tests = _tests_for(all_cards()[cid])
+        lines = []
+        for k, t in enumerate(tests):
+            d = _data_for(t, view)
+            lines.append(f"{k + 1}. {t}" + (f"\n   [tool values on {view.focus[0]}: {d}]" if d else ""))
+        return tests, "\n".join(lines)
+
+    def _test_one(self, cid, summary, usage, prepared):
+        card = all_cards()[cid]
+        tests, tlist = prepared
+        user = (f"CANDIDATE CARD\n{card.compact()}\n\n=====\n\n{summary}\n\n=====\n\nTESTS for {cid}:\n{tlist}\n\n"
+                f"Answer with the JSON object.")
+        obj, raw = llm.chat([{"role": "system", "content": TEST_SYS}, {"role": "user", "content": user}],
+                            think=False, max_tokens=3000, usage=usage)
+        obj = obj or {"tests": [], "fit": "weak", "role_here": "not_present", "reason": "unparsed"}
+        sup = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "supports")
+        con = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "contradicts")
+        dsup = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "supports" and t.get("decisive"))
+        dcon = sum(1 for t in obj.get("tests", []) if t.get("verdict") == "contradicts" and t.get("decisive"))
+        for t in obj.get("tests", []):
+            n = t.get("n")
+            if isinstance(n, int) and 1 <= n <= len(tests):
+                t["test"] = tests[n - 1][:160]
+        llm_fit = obj.get("fit")
+        b = {"id": cid, "name": card.name, "role": card.role, "llm_fit": llm_fit, "role_here": obj.get("role_here"),
+                "caused_by": obj.get("caused_by", ""), "reason": obj.get("reason", ""), "supports": sup,
+                "contradicts": con, "decisive_supports": dsup, "decisive_contradicts": dcon,
+                "n_tests": len(tests), "tests": obj.get("tests", [])}
+        b["fit"] = fit_of(b)
+        return b
+
+    def _test_all(self, sl, summary, usage, view, scores):
+        ids = [i for i in sl if i in all_cards()]
+        prepared = {i: self._test_list(i, view) for i in ids}
+        with ThreadPoolExecutor(self.workers) as ex:
+            board = list(ex.map(lambda i: self._test_one(i, summary, usage, prepared[i]), ids))
+        sig = {r["id"]: r["score"] for r in scores}
+        for b in board:
+            b["signature_score"] = sig.get(b["id"])
+        return board
+
+    # ------------------------------------------------------------------ phase 4/5: board and verdict
+    @staticmethod
+    def board_text(sl, board):
+        lines = ["HYPOTHESIS BOARD (candidates in signature-match order)",
+                 "| candidate | card role | signature match | fit | role here | supports (decisive) | contradicts (decisive) | reason |",
+                 "|---|---|---|---|---|---|---|---|"]
+        for b in board:
+            rh = b["role_here"] + (f" of {b['caused_by']}" if b.get("caused_by") else "")
+            lines.append(f"| {b['id']} {b['name']} | {b['role']} | {b.get('signature_score')} | {b['fit']} | {rh} | {b['supports']} ({b['decisive_supports']}) "
+                         f"| {b['contradicts']} ({b['decisive_contradicts']}) | {b['reason'][:160]} |")
+        lines.append("\nDecisive test answers:")
+        for b in board:
+            for t in b["tests"]:
+                if t.get("decisive") and t.get("verdict") in ("supports", "contradicts"):
+                    lines.append(f"- {b['id']} {t['verdict']}: {t.get('test', '')[:110]} -> {t.get('data', '')[:110]}")
+        lines.append("\nCascade links between candidates (from the cards):\n" + _relations_text(sl))
+        return "\n".join(lines)
+
+    def _verdict(self, sl, board, summary, view, usage):
+        bt = self.board_text(sl, board)
+        msgs = [{"role": "system", "content": VERDICT_SYS},
+                {"role": "user", "content": f"{summary}\n\n=====\n\n{bt}\n\nAnswer with the JSON object."}]
+        ans = None
+        for attempt in range(3):
+            obj, raw = llm.chat(msgs, think=self.think, max_tokens=12000, usage=usage)
+            ans = obj or {"ranked_roots": [], "grouped_symptoms": [], "summary": "unparsed", "raw": raw[:1500]}
+            problems = self.gates(ans, sl, board, view, summary)
+            ans["gate_problems"] = problems
+            ans["attempts"] = attempt + 1
+            if not problems:
+                break
+            msgs = msgs + [{"role": "assistant", "content": raw[-3000:]},
+                           {"role": "user", "content": "The answer failed these checks:\n- " + "\n- ".join(problems)
+                            + "\nFix them and answer again with the JSON object only."}]
+        return ans
+
+    # ------------------------------------------------------------------ phase 6: gates
+    @staticmethod
+    def gates(ans, sl, board, view, summary):
+        problems = []
+        roots = ans.get("ranked_roots") or []
+        tax = taxonomy()
+        if len(roots) < 3:
+            problems.append(f"Give exactly 3 ranked roots (you gave {len(roots)}).")
+        for r in roots:
+            i = str(r.get("incident", "")).strip()
+            if i not in tax:
+                problems.append(f"{i!r} is not an incident id of the taxonomy.")
+        # grounding: every evidence item must name a data item that is in the summary, with numbers that are there
+        known = set(view.facts) | set(re.findall(r"[A-Za-z][\w.\-]+", summary))
+        nums_in = set(NUM_RE.findall(summary))
+        for r in roots[:2]:
+            for ev in r.get("evidence", []) or []:
+                ev = str(ev)
+                names = [n for n in re.findall(r"[A-Za-z][\w.\-]*[._][\w.\-]+|[A-Z][A-Z_]{3,}", ev)]
+                if not names or not any(n in known for n in names):
+                    problems.append(f"Evidence '{ev[:80]}' does not name a data item from the summary.")
+                    continue
+                nums = [n for n in NUM_RE.findall(ev) if not re.fullmatch(r"\d", n)]
+                bad = [n for n in nums if n not in nums_in and not any(n in x for x in nums_in)]
+                if nums and len(bad) == len(nums):
+                    problems.append(f"Evidence '{ev[:80]}' quotes values that are not in the summary: {', '.join(bad[:3])}.")
+        # consistency with the board
+        by = {b["id"]: b for b in board}
+        if roots:
+            top = str(roots[0].get("incident", "")).strip()
+            b = by.get(top)
+            order = {"strong": 3, "partial": 2, "weak": 1, "ruled_out": 0}
+            best = max((order.get(x["fit"], 0) for x in board), default=0)
+            if b and order.get(b["fit"], 0) < best and "despite" not in str(roots[0].get("probable_cause", "")).lower():
+                better = [x["id"] for x in board if order.get(x["fit"], 0) == best]
+                problems.append(f"{top} is ranked first but its board fit is '{b['fit']}' while {', '.join(better)} fit "
+                                f"better. Rank the better-fitting candidate first, or keep {top} and start probable_cause "
+                                f"with 'despite the board' and the data reason.")
+        return problems[:6]
+
+    @staticmethod
+    def _finalise(ans, sl):
+        roots = []
+        for r in ans.get("ranked_roots") or []:
+            i = ID_RE.search(str(r.get("incident", "")))
+            if i and i.group(0) not in [x["incident"] for x in roots]:
+                r["incident"] = i.group(0)
+                roots.append(r)
+        for i in sl:                     # pad from the shortlist so that top-3 is always defined
+            if len(roots) >= 3:
+                break
+            if i not in [x["incident"] for x in roots]:
+                roots.append({"incident": i, "evidence": [], "padded": True})
+        ans["ranked_roots"] = roots
+        gs = []
+        for g in ans.get("grouped_symptoms") or []:
+            i = ID_RE.search(str(g.get("incident", "")))
+            if i:
+                g["incident"] = i.group(0)
+                gs.append(g)
+        ans["grouped_symptoms"] = gs
+        return ans
