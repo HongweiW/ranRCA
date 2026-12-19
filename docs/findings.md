@@ -1,0 +1,95 @@
+# Findings (M2–M5)
+
+Numbers are in [results.md](results.md) (generated from `eval/results/`). This page says what they mean, what was
+changed along the way and why, and what is still open.
+
+## Against the brief's targets
+
+| Target | net1 (slice, 5 fault types) | net2 (wide, 21 incident types) |
+|---|---|---|
+| Fault top-3 ≥ 85 % | 100 % | 93 % |
+| Fault top-1 ≥ 65 % | 94 % | 79 % |
+| Grouping F1 ≥ 0.8 | 0.82 | 0.57 (missed) |
+| False alarms | 2 cases called fault (one-cell KPI blips of 2-3.5 h) | 0, plus 9 duplicate cases of real incidents |
+| Cost per incident | 2.3 LLM calls, about 39k tokens, about 6 min wall with 8 in parallel on one GH200 | 2.3 calls, about 41k tokens |
+
+Robustness on net2 (full mode):
+
+| Variant | Detected faults | Top-1 | Top-3 |
+|---|---|---|---|
+| clean | 57/58 | 79 % | 93 % |
+| no FM at all | 47/58 | 60 % | 70 % |
+| lossy: 40 % alarms dropped, the rest up to 30 min late, half the change log missing, 3 % PM and 5 % telemetry rows lost | 54/58 | 65 % | 80 % |
+| quiet network (no faults; 19 benign or process events) | – | benign named 100 % | 0 false alarms |
+
+Without alarms, the faults that show only in FM and telemetry (rectifier, HVAC, part of the power and sync cases) are
+no longer detected: the detector opens cases on KPI deviations, PM gaps and alarms only. Telemetry-triggered cases
+are the obvious next step.
+
+## The ablation, and why the harness changed shape
+
+On net1, with the same anomaly summary for every mode (fault top-1 / top-3):
+
+- rules (signature shortlist, no LLM): 61 / 94 %
+- bare (LLM, taxonomy + summary): 39 / 56 %
+- tools (LLM, summary + shortlisted cards in one prompt): 100 / 100 %
+- board (the M2 design: one LLM call per candidate on its fingerprint and look-alike tests, hypothesis board with
+  fit computed in code, verdict, gates including board consistency): 56 / 100 %, at 10.6 calls and 72k tokens
+- full (final): tools inside the code gates, plus the grouping tool and the cascade gate: 94 / 100 %, grouping 0.82
+
+The small model is good at ranking a handful of well-described candidates against a compact, pre-computed summary.
+It is poor at long chains of individual judgements. Asked to answer 10-14 tests per candidate, it marked generic
+candidates "strong" (RAN-013 parameter change, because benign parameter changes are everywhere), and it read
+look-alike rows the wrong way round. The board-consistency gate then forced the verdict onto those candidates. The
+pilot's lesson ("discriminators one at a time") held for single questions but not at this volume. So the
+judgement stays in one call, and the code does what code does reliably:
+
+1. find and frame the case (detector, case view, baselines)
+2. pick the candidates (signature shortlist over all 92 cards)
+3. check that cited evidence exists in the data (grounding gate)
+4. group the cascade from the cards' `effects` (grouping tool)
+
+The bare LLM is worse than no LLM: without the cards it guesses from names.
+
+## Defects found by the evaluation and fixed (with the reason)
+
+Knowledge:
+- RAN-003: "guard period clean" was wrong physics. A constant external source is received in the guard period too.
+  Only guard-period IoT above the carrier IoT, together with a slope over the first symbols, means remote
+  interference. RNX-002 and CHK-IOT-SHAPE were reworded the same way.
+- RAN-016: no longer expects `rx_branch_spread` normal. PIM through one feeder raises the branch spread, and
+  RAN-016/RNX-007 are now each other's look-alikes.
+- PWR-001: the PWR-002 look-alike row said "AC present" without naming the item, so no tool fetched it.
+
+Generator (each one made the data disagree with the dictionary or the cascade map):
+- `VS.UL.NoiseFloor` used the mean over PRB groups; the dictionary defines it as the median PRB.
+- RNX-018 with a co-scheduled workload was labelled RNX-018. By the cascade map it is CMP-008 (compute
+  exhaustion) with RNX-018 as the symptom.
+- RNX-002 truth listed only the first 8 victim cells.
+
+Harness and detector: holiday baseline (2 same-type days are enough; falling back to weekdays made every busy cell
+look like a drop), area-wide fronts kept apart from local faults, short MINOR alarms and one-cell KPI blips under 2 h
+open no case, PM gaps need 2 consecutive ROPs (3 % scattered loss had opened 229 cases), focus prefers a site with
+missing PM or a MAJOR alarm over a busy neighbour, site items are read on all involved sites, an RU is its cell
+when merging.
+
+## What is still weak
+
+- **Coincident faults.** Two incidents in one case (net2 has several by chance) get one top-1, and groups are
+  proposed only for the top root. This explains most of net2's grouping gap and the benign misses there.
+- **Weak types on net2:** RNX-008 (PA degradation: a power drop with little traffic effect, often outranked by
+  RAN-017) and RNX-027 (cell stuck in energy saving, confused with RNX-001 sleeping cell). CMP-008 is ranked
+  second behind RNX-018.
+- **Duplicate cases:** a long incident can open a second case (ducting on a second night, a late alarm). They are
+  scored apart; a de-duplication step that attaches them to the open case would remove them.
+- **Truth is the generator's.** The generator never reads the cards, but one person wrote both. The fixes above are
+  where the evaluation caught a mismatch. The oCUDU anchor (docs/integration.md) is the one link to real counters
+  so far.
+
+## Questions for the user's review
+
+1. RNX-018 vs CMP-008: is "a co-scheduled workload starves the DU" CMP-008 as root (our cascade map), or would your
+   NOC open it as RNX-018?
+2. Duplicate tickets: attach them to the open incident automatically, or show them as linked?
+3. Should a one-cell KPI blip of 2-3 h with no alarm open a case at all (net1's two remaining false alarms)?
+4. Apply the oCUDU drop-in to the demo repository (docs/integration.md), or keep ranRCA standalone for now?

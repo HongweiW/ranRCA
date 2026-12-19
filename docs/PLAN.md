@@ -36,19 +36,26 @@
   (rectifier modules) steps count; `ext.ducting_index` has an absolute threshold (> 2, dictionary normal 0-1);
   shortlist per focus cell. Shortlist recall on net2: 64/68 matched instances (the 4 misses share a case with a
   coincident fault).
-- [ ] Knowledge fixes the evaluation exposes (each recorded with its reason)
+- [x] Knowledge and generator fixes the evaluation exposed, each with its reason (docs/findings.md): RAN-003 guard
+  period, RAN-016 branch spread, PWR-001 look-alike row; noise floor as median PRB, RNX-018 vs CMP-008 truth, RNX-002
+  truth complete
+- [x] Harness redesign after the ablation (2026-12-19): full = one deciding call with the shortlisted cards inside
+  the code gates + grouping tool + cascade gate; the per-candidate board kept as mode `board` (56 % top-1 vs 94 %)
 
 ## M4: robustness
 - [x] Variants (`tools/perturb.py`, `--preset quiet`): net2-noalarm (no FM at all), net2-lossy (40 % of alarms
   dropped, the rest up to 30 min late, half the change log missing, 3 % PM rows and 5 % telemetry lost),
   net3-quiet (no faults: false-alarm rate). Overlapping faults come from net2's coincident instances (shared cases).
-- [ ] Results and fixes
+- [x] Results and fixes (docs/findings.md): lossy evidence 65/80 % top-1/top-3, no FM 60/70 %, quiet network 0
+  false alarms. Fixes: PM gaps need 2 consecutive missing ROPs; one-cell KPI blips under 2 h open no case; short
+  MINOR alarms alone open no case; duplicate cases of a real incident are scored apart from false alarms.
 
 ## M5: integration
 - [x] Clean interface (`ranrca.api`): stored network and live snapshot; `ranrca/adapters/ocudu.py` has a drop-in for
   the demo's `catalogue.classify()` (docs/integration.md). The demo repository is not modified.
 - [x] oCUDU anchor: 13 demo counters mapped onto the dictionary, 10 not mapped with the reason (docs/integration.md)
-- [ ] Final report and review artifact update
+- [x] Final report: docs/findings.md and docs/results.md (results artifact "ranRCA results"); review artifact
+  updated with the fixed cards
 
 ## Backlog: external validation (from the landscape study, 2026-12-19)
 Full study in docs/landscape.md. The user wants to come back to this, especially to the public datasets for testing
