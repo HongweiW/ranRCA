@@ -138,7 +138,7 @@ def rnx002(st, t0, t1, hub):
         if len(ts):
             st.alarm("RX_HIGH_RTWP", _cell(st, i), st.minute(ts[0]), st.minute(ts[min(len(ts) - 1, 30)]), site=c.site_id[i])
     _truth(st, "RNX-002", "root", area, "Area", t0, t1,
-           [dict(incident="RNX-002", object_id=_cell(st, i), role="co-victim") for i in hit[:8]], level_db=round(lvl, 1))
+           [dict(incident="RNX-002", object_id=_cell(st, i), role="co-victim") for i in hit], level_db=round(lvl, 1))
 
 
 # ---------------------------------------------------------------------- RNX-007 RX branch fault
