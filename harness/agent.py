@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import llm
 from .case import CaseView
+from .grouping import propose
 from .cards import all_cards, taxonomy, taxonomy_text
 from .shortlist import shortlist
 
@@ -179,6 +180,8 @@ class Agent:
             res["board"] = board
             ans = self._verdict(sl, board, summary, view, usage)
         ans = self._finalise(ans, sl)
+        if self.mode in ("rules", "full"):
+            self._add_groups(ans, view)
         res.update(answer=ans, summary_tokens=len(summary) // 4, usage=usage.to_dict(),
                    seconds=round(time.time() - t0, 1), summary=summary)
         return res
@@ -322,6 +325,19 @@ class Agent:
                                 f"better. Rank the better-fitting candidate first, or keep {top} and start probable_cause "
                                 f"with 'despite the board' and the data reason.")
         return problems[:6]
+
+    @staticmethod
+    def _add_groups(ans, view):
+        """Grouping tool (harness.grouping): add the cascade members of the top root that the model did not list.
+        The model's own groups stay; one group per object, the model's first."""
+        top = ans["ranked_roots"][0]["incident"] if ans["ranked_roots"] else None
+        if not top:
+            return
+        have = {str(g.get("where", "")) for g in ans["grouped_symptoms"]}
+        for g in propose(view, top):
+            if g["where"] not in have:
+                ans["grouped_symptoms"].append({**g, "from": "grouping tool"})
+                have.add(g["where"])
 
     @staticmethod
     def _finalise(ans, sl):

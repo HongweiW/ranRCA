@@ -65,9 +65,9 @@ def baseline_frame(wide, holidays, lookback=LOOKBACK_DAYS):
     spr = np.full_like(a, np.nan)
     for d in range(nd):
         prev = [e for e in range(max(0, d - lookback), d) if dtype[e] == dtype[d]]
-        if len(prev) < 3:  # weekend or holiday with little history: fall back to any day type
+        if len(prev) < 2:  # weekend or holiday with little history: fall back to any day type
             prev = list(range(max(0, d - lookback), d))
-        if len(prev) < 3:
+        if len(prev) < 2:
             continue
         s = a[prev]
         with np.errstate(all="ignore"):

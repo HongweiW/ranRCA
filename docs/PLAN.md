@@ -14,5 +14,38 @@
 
 ## M2: vertical slice (about 5 incidents end to end)
 - [x] Generator (medium network, mechanisms plus confounders): `python -m generator.ranrca_gen --out data/generated/net1`, sanity report `python -m generator.ranrca_gen.check`; design in docs/generator.md, last report in eval/generator_sanity_net1.md
-- [ ] Harness (tools, phases, hypothesis board, gates)
-- [ ] Evaluation and ablation
+- [x] Harness (tools, phases, hypothesis board, gates): `harness/`, design in docs/harness.md
+- [x] Evaluation and ablation: `eval/run_eval.py` (rules / bare / tools / full), queue `eval/run_all.sh`, results in
+  `eval/results/` (summary in docs/results.md)
+- [x] Grouping tool (`harness/grouping.py`, decided 2026-12-19): the model grouped poorly (bare F1 0.08), and
+  grouping follows from the cascade map once the root is known. The tool proposes the root's `effects` whose
+  signature matches on the case's sites and cells (cell-level effects only on the root's site and on sites it took
+  down), plus co-victims of cell and cluster roots. No effects for benign or process roots. With the true root:
+  F1 0.72 on net1, 0.63 on net2.
+
+## M3: widen to all simulable incidents (decided 2026-12-19, full autonomy)
+- [x] Generator mechanisms for 16 more incident types (`generator/ranrca_gen/scenario_m3.py`): RAN-002/004/005/007/
+  010/012, RNX-002/007/008/018/027/031, TRN-001/002, ENV-002, PWR-002. Core and signalling incidents stay deferred.
+  New random draws use their own streams so that net1 regenerates bit-identically.
+- [x] net2 (`--preset wide --seed 11`): 21 incident types, 80 instances (58 faults). Detector finds 57/58 fault
+  roots. The miss is an RX branch fault on a 4-branch cell, where 3 healthy branches mask it (realistic).
+- [x] Detector and resolver fixes found on net2: area-wide fronts (same main item on ≥4 sites of a hub within 1 h)
+  form their own case and do not absorb local faults; per-cell episodes merge only with the same main items; focus
+  cells chosen for diversity (another site or another anomaly); an RU alarm names its cell; holiday baseline falls
+  back to all days below 3 same-type days; "zero" only for clearly non-zero baselines; small integer telemetry
+  (rectifier modules) steps count; `ext.ducting_index` has an absolute threshold (> 2, dictionary normal 0-1);
+  shortlist per focus cell. Shortlist recall on net2: 64/68 matched instances (the 4 misses share a case with a
+  coincident fault).
+- [ ] Knowledge fixes the evaluation exposes (each recorded with its reason)
+
+## M4: robustness
+- [x] Variants (`tools/perturb.py`, `--preset quiet`): net2-noalarm (no FM at all), net2-lossy (40 % of alarms
+  dropped, the rest up to 30 min late, half the change log missing, 3 % PM rows and 5 % telemetry lost),
+  net3-quiet (no faults: false-alarm rate). Overlapping faults come from net2's coincident instances (shared cases).
+- [ ] Results and fixes
+
+## M5: integration
+- [x] Clean interface (`ranrca.api`): stored network and live snapshot; `ranrca/adapters/ocudu.py` has a drop-in for
+  the demo's `catalogue.classify()` (docs/integration.md). The demo repository is not modified.
+- [x] oCUDU anchor: 13 demo counters mapped onto the dictionary, 10 not mapped with the reason (docs/integration.md)
+- [ ] Final report and review artifact update

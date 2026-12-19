@@ -168,6 +168,13 @@ def _displaces(e):
 
 
 FRONT_SITES = 4
+MINOR_ALONE = pd.Timedelta("4h")
+
+
+def _minor(e):
+    from .dictionary import alarms
+    return all(alarms().get(a, {}).get("severity", "MAJOR") in ("MINOR", "WARNING") for a in e.items)
+
 FRONT_REPEAT = pd.Timedelta("30h")
 
 
@@ -243,10 +250,9 @@ def cluster(store, events):
         groups.setdefault(find(i), []).append(events[i])
     cases = []
     for evs in groups.values():
-        kp = [e for e in evs if e.kind == "kpi"]
-        if not kp and all(e.kind == "alarm" for e in evs) and len(evs) == 1:
-            # a single lasting alarm with no KPI impact still opens a case (power, environment alarms)
-            pass
+        if all(e.kind == "alarm" for e in evs) and all(_minor(e) for e in evs) and \
+                max(e.t1 - e.t0 for e in evs) < MINOR_ALONE:
+            continue      # short MINOR alarms with no KPI impact: no case of their own (they join KPI cases)
         score = {}
         for e in evs:
             obj = e.obj[3:] if e.obj.startswith("RU-") else e.obj     # an RU alarm names its cell
