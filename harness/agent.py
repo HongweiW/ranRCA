@@ -1,17 +1,20 @@
-"""The RCA agent: fixed phases, a hypothesis/evidence board and process gates around the local LLM.
+"""The RCA agent: tools and process gates around the local LLM.
 
-Phases (full harness):
-  1 triage     (tool)  case view and anomaly summary
-  2 shortlist  (tool)  signature match over all cards + look-alikes and upstream causes of the best matches
-  3 test       (LLM, one call per candidate, reasoning off)  the candidate's fingerprint bullets and look-alike rows
-               are answered one by one against the summary: supports / contradicts / no data
-  4 board      (code)  the answers, the signature score and the cascade links between candidates on one page
-  5 verdict    (LLM, reasoning on)  rank 3 roots, group symptoms under the root, cite evidence
-  6 gates      (code)  taxonomy, grounding (cited items must exist in the data), consistency with the board;
-               a failed gate sends the answer back once with the reason
+Modes (ablation):
+  rules  no LLM: the signature shortlist order is the answer; grouping tool
+  bare   LLM + taxonomy + anomaly summary
+  tools  LLM + anomaly summary + the shortlisted cards in one prompt
+  full   tools, inside the code gates (taxonomy, grounding: cited items and numbers must be in the summary; a failed
+         gate returns the answer with the reasons, twice), plus the grouping tool and the cascade gate on the model's
+         own groups
+  board  the M2 design: per-candidate tests (one LLM call per candidate, fingerprint bullets and look-alike rows
+         answered one by one), hypothesis board with fit computed in code, verdict (reasoning on), gates including
+         consistency with the board, grouping tool. On net1 it scored below tools: the small model's per-test answers
+         were too noisy (generic candidates such as RAN-013 came out 'strong', the true one 'partial') and the
+         consistency gate then pushed the verdict onto the wrong card. Kept for the record (docs/results.md).
 
-Ablation modes: rules (shortlist score only, no LLM), bare (LLM + taxonomy + summary), tools (LLM + summary + the
-shortlisted cards in one prompt), full (all phases).
+Shared tools: triage (case view and anomaly summary), shortlist (signature match over all cards + look-alikes and
+upstream causes of the best matches), grouping (cascade members of the chosen root).
 """
 import re
 import time
@@ -164,7 +167,7 @@ class Agent:
         usage = llm.Usage()
         sl, scores = shortlist(view)
         extra = self._extra_items(sl)
-        summary = view.summary(extra_items=extra if self.mode in ("tools", "full") else ())
+        summary = view.summary(extra_items=extra if self.mode in ("tools", "full", "board") else ())
         res = Result(case=label, mode=self.mode, shortlist=sl,
                      signature_scores=[{"id": r["id"], "score": r["score"]} for r in scores[:12]])
         if self.mode == "rules":
@@ -172,17 +175,20 @@ class Agent:
                    "grouped_symptoms": [], "summary": "signature match only"}
         elif self.mode == "bare":
             ans = self._single(BARE_SYS, f"TAXONOMY\n{taxonomy_text()}\n\n=====\n\n{summary}", usage)
-        elif self.mode == "tools":
+        elif self.mode in ("tools", "full"):
             cards = all_cards()
             ref = "\n\n-----\n\n".join(cards[i].compact() for i in sl[:7] if i in cards)
-            ans = self._single(TOOLS_SYS, f"SHORTLIST (best signature match first): {', '.join(sl)}\n\nCARDS\n\n{ref}"
-                                          f"\n\n=====\n\n{summary}", usage)
-        else:
+            user = f"SHORTLIST (best signature match first): {', '.join(sl)}\n\nCARDS\n\n{ref}\n\n=====\n\n{summary}"
+            if self.mode == "tools":
+                ans = self._single(TOOLS_SYS, user, usage)
+            else:     # full: the same deciding call inside the code gates (taxonomy, grounding)
+                ans = self._gated(TOOLS_SYS, user, sl, [], summary, view, usage)
+        else:         # board: per-candidate tests, hypothesis board, verdict, gates incl. board consistency
             board = self._test_all(sl, summary, usage, view, scores)
             res["board"] = board
             ans = self._verdict(sl, board, summary, view, usage)
         ans = self._finalise(ans, sl)
-        if self.mode in ("rules", "full"):
+        if self.mode in ("rules", "full", "board"):
             self._add_groups(ans, view)
         res.update(answer=ans, summary_tokens=len(summary) // 4, usage=usage.to_dict(),
                    seconds=round(time.time() - t0, 1), summary=summary)
@@ -276,8 +282,11 @@ class Agent:
 
     def _verdict(self, sl, board, summary, view, usage):
         bt = self.board_text(sl, board)
-        msgs = [{"role": "system", "content": VERDICT_SYS},
-                {"role": "user", "content": f"{summary}\n\n=====\n\n{bt}\n\nAnswer with the JSON object."}]
+        return self._gated(VERDICT_SYS, f"{summary}\n\n=====\n\n{bt}", sl, board, summary, view, usage)
+
+    def _gated(self, system, user, sl, board, summary, view, usage):
+        """One deciding call with the gates around it: a failed gate returns the answer with the reasons (twice)."""
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": user + "\n\nAnswer with the JSON object."}]
         ans = None
         for attempt in range(3):
             obj, raw = llm.chat(msgs, think=self.think, max_tokens=12000, usage=usage)

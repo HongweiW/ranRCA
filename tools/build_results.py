@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "eval" / "results"
+MODE_ORDER = ["rules", "bare", "tools", "full", "board"]
 TAGS = [("m2", "net1: vertical slice (5 fault types + confounders)"),
         ("m3", "net2: wide (21 incident types)"),
         ("m3-ablation", "net2: wide, LLM without the harness"),
@@ -51,10 +52,14 @@ def main():
         out, stem = latest(tag)
         if not out:
             continue
+        extra, estem = latest(tag + "-full") if tag == "m2" else (None, None)
+        if extra:
+            out["modes"].update(extra["modes"])
+            stem += f" + {estem}"
         have[tag] = out
         L += [f"## {title}", "", f"Run `{stem}`, {len(out['cases'])} detected cases.", "", head]
-        for m, d in out["modes"].items():
-            L.append(row(m, d["score"]))
+        for m in sorted(out["modes"], key=lambda m: MODE_ORDER.index(m) if m in MODE_ORDER else 9):
+            L.append(row(m, out["modes"][m]["score"]))
         L.append("")
     # per-type table for the wide network
     if "m3" in have:
