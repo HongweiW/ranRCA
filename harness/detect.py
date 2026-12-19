@@ -119,6 +119,11 @@ def scan(store, base, start=None):
     for site, cells in store.site_cells.items():
         cols = [store.cells.cell_id.tolist().index(c) for c in cells]
         m = miss[:, cols]
+        # a gap counts only where a cell misses 2 consecutive ROPs: scattered single lost rows (collector hiccups)
+        # are not an event (3 % random row loss opened 229 cases on net2-lossy)
+        prev = np.vstack([np.zeros((1, m.shape[1]), bool), m[:-1]])
+        nxt = np.vstack([m[1:], np.zeros((1, m.shape[1]), bool)])
+        m = m & (prev | nxt)
         for i0, i1, n in _runs(m.any(axis=1), ts):
             who = [c for c, j in zip(cells, cols) if m[i0:i1 + 1, cells.index(c)].any()]
             obj = site if len(who) == len(cells) else who[0]
