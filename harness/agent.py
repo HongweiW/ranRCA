@@ -152,13 +152,17 @@ class Agent:
 
     # ------------------------------------------------------------------ main entry
     def run(self, case):
+        return self.run_view(CaseView(self.s, self.b, case), case.cid)
+
+    def run_view(self, view, label):
+        """Diagnose any view that offers state(name, object), focus, facts, fact_text() and summary(extra_items):
+        a detected case of a stored network (CaseView) or a live snapshot (ranrca.snapshot.SnapshotView)."""
         t0 = time.time()
         usage = llm.Usage()
-        view = CaseView(self.s, self.b, case)
         sl, scores = shortlist(view)
         extra = self._extra_items(sl)
         summary = view.summary(extra_items=extra if self.mode in ("tools", "full") else ())
-        res = Result(case=case.cid, mode=self.mode, shortlist=sl,
+        res = Result(case=label, mode=self.mode, shortlist=sl,
                      signature_scores=[{"id": r["id"], "score": r["score"]} for r in scores[:12]])
         if self.mode == "rules":
             ans = {"ranked_roots": [{"incident": i, "evidence": [], "confidence": None} for i in sl[:3]],

@@ -4,3 +4,4 @@ numpy
 pandas
 pyarrow
 duckdb
+pytest>=8
