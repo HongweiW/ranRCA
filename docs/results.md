@@ -6,11 +6,12 @@ Fault top-1 / top-3: share of detected fault roots whose incident id is first / 
 
 ## net1: vertical slice (5 fault types + confounders)
 
-Run `net1-20261219-153543-m2`, 43 detected cases.
+Run `net1-20261219-153543-m2 + net1-20261219-164841-m2-full`, 37 detected cases.
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| rules | 61 % | 94 % | 18/18 | 47 % | 84 % | 0.289 | 5/7 | – | 0.0 | 0 | 1.6 |
+| rules | 61 % | 94 % | 18/18 | 41 % | 82 % | 0.289 | 3/3 | – | 0.0 | 0 | 1.7 |
 | bare | 39 % | 56 % | 18/18 | 37 % | 53 % | 0.073 | 6/7 | 96 % | 1.8 | 23,836 | 267.8 |
 | tools | 100 % | 100 % | 18/18 | 74 % | 84 % | 0.055 | 7/7 | 99 % | 2.0 | 32,808 | 312.0 |
+| full | 89 % | 100 % | 18/18 | 82 % | 88 % | 0.826 | 3/3 | 100 % | 2.2 | 38,049 | 342.6 |
 | board | 56 % | 100 % | 18/18 | 53 % | 84 % | 0.095 | 7/7 | 100 % | 10.6 | 72,380 | 402.7 |
