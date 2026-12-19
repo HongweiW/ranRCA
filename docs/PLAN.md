@@ -49,3 +49,15 @@
   the demo's `catalogue.classify()` (docs/integration.md). The demo repository is not modified.
 - [x] oCUDU anchor: 13 demo counters mapped onto the dictionary, 10 not mapped with the reason (docs/integration.md)
 - [ ] Final report and review artifact update
+
+## Backlog: external validation (from the landscape study, 2026-12-19)
+Full study in docs/landscape.md. The user wants to come back to this, especially to the public datasets for testing
+ranRCA on data its own generator did not produce.
+- [ ] TeleLogs (HF `netop/TeleLogs`, gated: request access): map C1-C8 onto cards, Nemotron bare vs + cards
+- [ ] TelecomTS (`Ali-maatouk/TelecomTS`, MIT): detector and RF/congestion cards on real testbed noise and jamming
+- [ ] Huawei alarm data (`shaido987/alarm-rca`, `gcastle-hub/dataset` PCIC 2021): grouping / root-device ranking on real alarm storms
+- [ ] Sleeping-Cell-KPI-Data (`mingzhao2019`): spot check of RNX-001
+- [ ] oCUDU fault injection (FALCON-style stress-ng / tc): real labelled vRAN cases
+- [ ] Baselines: earliest critical alarm, most upstream failing layer, BARO, PyRCA; RCAEval metrics (AC@k, Avg@k)
+- [ ] Signature coverage/purity score; stability metric across variants
+- [ ] New cards: IPsec/SecGW tunnel failure, transport QoS/DSCP misconfig; "lock never undone"; jamming wording
