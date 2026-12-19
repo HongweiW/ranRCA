@@ -172,6 +172,10 @@ MINOR_ALONE = pd.Timedelta("4h")
 TRANSIENT = pd.Timedelta("2h")
 
 
+def _cell_of(obj):
+    return obj[3:] if obj.startswith("RU-") else obj
+
+
 def _minor(e):
     from .dictionary import alarms
     return all(alarms().get(a, {}).get("severity", "MAJOR") in ("MINOR", "WARNING") for a in e.items)
@@ -237,7 +241,7 @@ def cluster(store, events):
             inside = ei.t0 <= ej.t0 <= min(ei.t1, ei.t0 + EARLY)   # starts while i is young: likely its cascade
             near = ej.site in adj[ei.site]
             gaps = ei.kind == ej.kind == "pm_missing" and hub[ei.site] == hub[ej.site] and abs(ej.t0 - ei.t0) <= pd.Timedelta("30min")
-            same_obj = ei.obj == ej.obj and ei.t0 <= ej.t0 <= ei.t1
+            same_obj = _cell_of(ei.obj) == _cell_of(ej.obj) and ei.t0 <= ej.t0 <= ei.t1   # an RU is its cell
             if front[i] != front[j]:         # an area-wide front and a local fault stay apart
                 link = same_obj and ei.items.keys() & ej.items.keys()
             elif front[i] is not None:       # the front itself: one case per front

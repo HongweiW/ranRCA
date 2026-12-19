@@ -46,6 +46,9 @@ def truth_sites(store, r):
         ss |= set(store.sites[store.sites.hub_id == o].site_id)
     if o.startswith("AREA-"):
         ss |= set(store.sites[store.sites.hub_id == o[5:]].site_id)
+    for m in r.get("members") or []:          # e.g. a compute-node root: its DU's site
+        if store.site_of(m["object_id"]):
+            ss.add(store.site_of(m["object_id"]))
     sites_note = (r.get("notes") or {}).get("sites")
     if sites_note:
         ss |= set(sites_note)
@@ -156,10 +159,17 @@ def score(store, cases, truth, prim, by_case, results):
             row["top1_shared"] = bool(row["roots"]) and row["roots"][0] in others and row["incident"] in row["roots"][:3]
     fa = [c.cid for c in cases if c.cid not in by_case]
     fa_rows = []
+    cmap = {c.cid: c for c in cases}
     for cid in fa:
         r = by.get(cid)
         top = r["answer"]["ranked_roots"][0]["incident"] if r and r["answer"]["ranked_roots"] else None
-        fa_rows.append({"case": cid, "top": top, "fault": top not in NOT_FAULT if top else False})
+        # a second case of a real incident (same incident named, overlapping sites and time) is a duplicate ticket,
+        # not a false alarm
+        c = cmap[cid]
+        dup = next((t["iid"] for t in truth if t["incident"] == top and set(c.sites) & truth_sites(store, t)
+                    and pd.Timestamp(t["start"]) <= c.t1 and c.t0 <= pd.Timestamp(t["end"]) + pd.Timedelta("6h")), None)
+        fa_rows.append({"case": cid, "top": top, "duplicate_of": dup,
+                        "fault": (top not in NOT_FAULT if top else False) and not dup})
     tp = np_ = nt = 0
     for cid, trs in by_case.items():
         r = by.get(cid)
@@ -186,7 +196,9 @@ def score(store, cases, truth, prim, by_case, results):
         "benign_top3": rate([x for x in others if x["detected"]], "top3"),
         "grouping": {"tp": tp, "predicted": np_, "truth": nt, "precision": P and round(P, 3),
                      "recall": R and round(R, 3), "f1": round(F, 3)},
-        "false_alarm_cases": len(fa), "false_alarm_called_fault": sum(x["fault"] for x in fa_rows),
+        "false_alarm_cases": len(fa) - sum(1 for x in fa_rows if x["duplicate_of"]),
+        "false_alarm_called_fault": sum(x["fault"] for x in fa_rows),
+        "duplicate_cases": sum(1 for x in fa_rows if x["duplicate_of"]),
         "tokens_per_case": round(sum(r["usage"].get("prompt_tokens", 0) + r["usage"].get("completion_tokens", 0)
                                      for r in use) / max(1, len(use))),
         "llm_calls_per_case": round(sum(r["usage"].get("calls", 0) for r in use) / max(1, len(use)), 1),
@@ -250,7 +262,7 @@ def main():
         out["modes"][mode] = {"score": sc, "results": res}
         print(f"{mode:6} fault top1 {sc['fault_top1']} top3 {sc['fault_top3']} (detected {sc['detected_faults']}/"
               f"{sc['n_fault_truth']}) benign top1 {sc['benign_top1']} top3 {sc['benign_top3']} grouping F1 "
-              f"{sc['grouping']['f1']} FA {sc['false_alarm_called_fault']}/{sc['false_alarm_cases']} "
+              f"{sc['grouping']['f1']} FA {sc['false_alarm_called_fault']}/{sc['false_alarm_cases']} dup {sc.get('duplicate_cases', 0)} "
               f"tok/case {sc['tokens_per_case']} ({sc['wall_seconds']}s)", flush=True)
     res_dir = ROOT / "eval" / "results"
     res_dir.mkdir(exist_ok=True)

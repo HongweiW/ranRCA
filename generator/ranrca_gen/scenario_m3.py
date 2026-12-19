@@ -169,6 +169,9 @@ def rnx008(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RNX-018 DU / L1 processing overload (vRAN)
 def rnx018(st, t0, t1, site):
+    """Two physical causes, labelled as the cascade map has them: a workload scheduled onto the DU's compute node
+    without CPU isolation (root CMP-008 compute exhaustion, RNX-018 its symptom), or the DU itself undersized for the
+    busy hour (root RNX-018, node CPU of other tenants unchanged)."""
     topo = st.topo
     si = st.site_i(site)
     du, host = topo.sites.du_id[si], topo.sites.host_node[si]
@@ -177,17 +180,19 @@ def rnx018(st, t0, t1, site):
     on = np.zeros(st.T, bool)
     on[t0:t1] = True
     on &= busy
+    contention = bool(host) and st.rng.random() < .6
     ov = np.where(on, st.rng.uniform(0.25, 0.5), 0).astype(np.float32)
     st.du_overload[du] = st.du_overload.get(du, np.zeros(st.T, np.float32)) + ov
-    if host:
-        st.node_cpu_add[host] = st.node_cpu_add.get(host, np.zeros(st.T, np.float32)) + np.where(on, st.rng.uniform(35, 55), 0)
     for i in sc:
         st.ul_bler_add[on, i] += st.rng.uniform(0.06, 0.15)
         st.thp_mult[on, i] *= 0.7
-    trig = st.rng.random() < .6
-    if trig and host:
+    if contention:
+        st.node_cpu_add[host] = st.node_cpu_add.get(host, np.zeros(st.T, np.float32)) + np.where(on, st.rng.uniform(35, 55), 0)
         st.change("K8S_DEPLOYMENT", host, st.minute(t0) - st.rng.uniform(5, 30), "new workload scheduled on node (no CPU isolation)")
-    _truth(st, "RNX-018", "root", du, "GnbDu", t0, t1, [], host=host, trigger="k8s_deployment" if trig else "none")
+        _truth(st, "CMP-008", "root", host, "ComputeNode", t0, t1,
+               [dict(incident="RNX-018", object_id=du, role="symptom")], trigger="k8s_deployment")
+    else:
+        _truth(st, "RNX-018", "root", du, "GnbDu", t0, t1, [], trigger="busy-hour load on an undersized DU")
 
 
 # ---------------------------------------------------------------------- RNX-027 energy saving does not wake the cell

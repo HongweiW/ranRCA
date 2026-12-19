@@ -30,7 +30,7 @@ def row(mode, s):
     g = s["grouping"]
     return (f"| {mode} | {pct(s['fault_top1'])} | {pct(s['fault_top3'])} | {s['detected_faults']}/{s['n_fault_truth']} | "
             f"{pct(s['benign_top1'])} | {pct(s['benign_top3'])} | {g['f1']} | "
-            f"{s['false_alarm_called_fault']}/{s['false_alarm_cases']} | {pct((s.get('evidence') or {}).get('grounded_share'))} | "
+            f"{s['false_alarm_called_fault']}/{s['false_alarm_cases']} | {s.get('duplicate_cases', '–')} | {pct((s.get('evidence') or {}).get('grounded_share'))} | "
             f"{s['llm_calls_per_case']} | "
             f"{s['tokens_per_case']:,} | {s['seconds_per_case']} |")
 
@@ -42,11 +42,12 @@ def main():
          "Fault top-1 / top-3: share of detected fault roots whose incident id is first / in the first three. "
          "Benign: special events, data gaps, maintenance, weather (should be named, not called a fault). Grouping: "
          "F1 over (incident, object) cascade members. False alarms: cases with no truth instance whose answer is a "
-         "fault. Evidence grounded: share of the top root's cited evidence that names a data item of the case summary and "
+         "fault; a second case that names a real incident active on the same sites is a duplicate case instead. "
+         "Evidence grounded: share of the top root's cited evidence that names a data item of the case summary and "
          "quotes only numbers found there. Seconds per case are wall time with 8 cases in parallel on one GPU.", ""]
     head = ("| mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms "
-            "called fault | evidence grounded | LLM calls / case | tokens / case | s / case |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|")
+            "called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     have = {}
     for tag, title in TAGS:
         out, stem = latest(tag)
