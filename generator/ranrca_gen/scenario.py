@@ -444,6 +444,30 @@ def schedule(st):
         pwr001(st, t0, t1, s)
     for t0, t1, s in place(inc.get("RNX-029", 0), (1, 10), lambda s: s, lambda: str(rng.choice(sites))):
         rnx029(st, t0, t1, s)
+    # M3 mechanisms
+    from .scenario_m3 import MECH
+    S = topo.sites
+    pools = {
+        "cell": lambda: int(rng.choice(allc)),
+        "site": lambda: str(rng.choice(sites)),
+        "gnss_site": lambda: str(rng.choice(S.site_id[S.sync == "GNSS"].to_numpy())),
+        "vran_site": lambda: str(rng.choice(S.site_id[S.vran == 1].to_numpy())),
+        "fiber_site": lambda: str(rng.choice(S.site_id[S.link_medium == "fiber"].to_numpy())),
+        "mw_site": lambda: str(rng.choice(S.site_id[S.link_medium == "microwave"].to_numpy())),
+        "es_cell": lambda: int(rng.choice(cells.index[(cells.band == "n78") & cells.site_id.isin(S.site_id[S.has_n28 == 1])].to_numpy())),
+        "hub": lambda: str(rng.choice(sorted(S.hub_id.unique()))),
+    }
+    for itype, (fn, kind, dur, hours) in MECH.items():
+        n = inc.get(itype, 0)
+        if not n:
+            continue
+        key = (lambda o: "area-" + o) if kind == "hub" else ((lambda o: site_of(o)) if "cell" in kind else (lambda o: o))
+        for t0, t1, o in place(n, dur, key, pools[kind], hours=hours):
+            fn(st, t0, t1, o)
+    for h in sorted(topo.sites.hub_id.unique()):   # ducting forecast exists everywhere (low when nothing happens)
+        d = st.tel_series(f"AREA-{h}", "ext.ducting_index", 0.0)
+        r2 = np.random.default_rng(cfg.seed + 1000 + int(h[1:]))   # own stream: keeps older networks reproducible
+        d[:] = np.maximum(d, np.clip(0.4 + 0.3 * np.sin(st.minute_of_day / 1440 * 2 * np.pi) + r2.normal(0, 0.1, st.T), 0, 1))
     # confounders
     con = cfg.confounders
     for t0, t1, c in place(con.get("RNX-025", 0), (3, 5), site_of, lambda: int(rng.choice(allc)), hours=(17, 20)):

@@ -103,13 +103,13 @@ class Gen:
         cap_ul0 = self.n_prb * prb_mhz * ul_frac * lay_ul * se(c.ul_sinr_base_db.to_numpy())
         u_ul0 = np.clip(self.ul_dem / cap_ul0, 0, 0.95)
         self.iot_load_lin = (1 / (1 - 0.55 * u_ul0)).astype(np.float32)
-        grp = self.iot_load_lin[..., None] + st.inr
+        grp = self.iot_load_lin[..., None] + st.inr + 0.35 * st.sym_inr[..., None]
         grp = grp * self.rng.lognormal(0, 0.03, grp.shape)
         self.iot_grp_db = (10 * np.log10(grp)).astype(np.float32)
         self.iot_mean_db = (10 * np.log10(grp.mean(-1))).astype(np.float32)
         ext_pen = self.iot_mean_db - 10 * np.log10(self.iot_load_lin)
         self.ext_pen = ext_pen
-        sul = c.ul_sinr_base_db.to_numpy() - ext_pen - 7 * a - 10 * np.log10(self.iot_load_lin) + self.rng.normal(0, 0.4, ext_pen.shape)
+        sul = c.ul_sinr_base_db.to_numpy() - ext_pen - 7 * a - 10 * np.log10(self.iot_load_lin) + st.ul_sinr_off + self.rng.normal(0, 0.4, ext_pen.shape)
         self.sinr_ul = sul.astype(np.float32)
         self.cap_ul = (self.n_prb * prb_mhz * ul_frac * lay_ul * se(sul)).astype(np.float32)
         self.util_ul = np.clip(self.ul_dem / self.cap_ul, 0, 1).astype(np.float32)
@@ -132,7 +132,7 @@ class Gen:
         self.put("OEU.CellUnavailableTime.vendorSpecific", np.zeros((T, C)))
         self.put("OEU.CellUnavailableTime", self.cols["OEU.CellUnavailableTime.manualIntervention"] + self.cols["OEU.CellUnavailableTime.automaticIntervention"])
         self.put("VS.ES.CellSleepTime", st.es_sleep)
-        self.put("VS.ES.WakeupFail", np.zeros((T, C)))
+        self.put("VS.ES.WakeupFail", st.es_wakefail)
 
         # access funnel
         p_msg3 = 0.01 + 0.35 * sig((2.0 - self.sinr_ul) / 1.5)
@@ -324,6 +324,7 @@ class Gen:
         has_data = U * self.avail > 0.3
         thp_dl = 1000 * self.cap_dl * 0.45 * (1 - 0.92 * self.util_dl ** 1.5)
         thp_ul = 1000 * self.cap_ul * 0.45 * (1 - 0.92 * self.util_ul ** 1.5)
+        thp_dl, thp_ul = thp_dl * st.thp_mult, thp_ul * np.sqrt(st.thp_mult)
         for name, thp in (("DRB.UEThpDl", thp_dl), ("DRB.UEThpUl", thp_ul)):
             v = np.where(has_data, self.noise(thp, 0.05), np.nan)
             for s, f in (("eMBB", 1.0), ("URLLC", 0.6), ("mIoT", 0.05)):
@@ -372,13 +373,13 @@ class Gen:
         tb_dl = self.pois(slots * ROP_S * self.avail * np.clip(self.util_dl, 0.01, 1) * 1.6 * (U > 0.3))
         tb_ul = self.pois(slots / 3 * ROP_S * self.avail * np.clip(self.util_ul, 0.01, 1) * 1.2 * (U > 0.3))
         bler_dl = 0.095 + 0.12 * sig((-1 - self.sinr_dl) / 2) + 0.01 * self.rng.random((T, C))
-        bler_ul = 0.10 + 0.30 * sig((self.ext_pen - 5) / 2.0) + 0.15 * sig((-1 - self.sinr_ul) / 2)
+        bler_ul = np.clip(0.10 + 0.30 * sig((self.ext_pen - 5) / 2.0) + 0.15 * sig((-1 - self.sinr_ul) / 2) + st.ul_bler_add, 0, 0.9)
         self.put("TB.TotNbrDlInitial", tb_dl)
         self.put("TB.IntialErrNbrDl", self.binom(tb_dl, bler_dl))
         self.put("TB.ResidualErrNbrDl", self.binom(tb_dl, 0.0008 + 0.01 * sig((-3 - self.sinr_dl) / 2)))
         self.put("TB.TotNbrUlInit", tb_ul)
         self.put("TB.ErrNbrUlInitial", self.binom(tb_ul, bler_ul))
-        self.put("TB.ResidualErrNbrUl", self.binom(tb_ul, 0.001 + 0.03 * sig((self.ext_pen - 6) / 2) + 0.02 * sig((-3 - self.sinr_ul) / 2)))
+        self.put("TB.ResidualErrNbrUl", self.binom(tb_ul, 0.001 + 0.03 * sig((self.ext_pen - 6) / 2) + 0.02 * sig((-3 - self.sinr_ul) / 2) + 0.15 * st.ul_bler_add))
         nmr = U * self.avail * 30
         cqi = np.clip((self.sinr_dl + 6) / 1.6, 1, 15)
         self.put_bins("CARR.WBCQIDist", cqi, 2.2, [2.5, 5.5, 8.5, 11.5, 13.5], nmr)
@@ -389,7 +390,7 @@ class Gen:
         self.put_bins("MR.NRScSSRSRQ", rsrq, 2.5, [-19, -16, -13, -10, -7], nmr)
         rsrp = c.rsrp_base_dbm.to_numpy() - 10 * a - st.tx_drop_db + 0.3 * st.dl_sinr_off
         self.put_bins("L1M.SS-RSRP", rsrp, 10, [-115, -105, -95, -85, -75], nmr)
-        self.put_bins("L1M.PHR1", 18 - 14 * a - 0.5 * np.maximum(self.ext_pen, 0), 8, [0, 6, 12, 18, 24], nmr * 0.8)
+        self.put_bins("L1M.PHR1", 18 - 14 * a - 0.5 * np.maximum(self.ext_pen, 0) + st.phr_off, 8, [0, 6, 12, 18, 24], nmr * 0.8)
         R = c.radius_km.to_numpy() * 1000
         far = 0.03 + a
         self.put("L1M.TAAvg", np.where(U * self.avail > 0.3, (R * ((2 / 3) * (1 - far) + 1.25 * far)) / 4.9 * self.rng.lognormal(0, 0.03, (T, C)), np.nan))
@@ -422,10 +423,10 @@ class Gen:
         self.put("VS.UL.IoTMax", (self.iot_grp_db.max(-1) + self.rng.uniform(0.8, 1.6, (T, C))) * np.ceil(self.avail))
         for g in range(10):
             self.put(f"VS.UL.IoTPrbGroup.G{g}", self.iot_grp_db[..., g] * np.ceil(self.avail))
-        sym = 10 * np.log10(self.iot_load_lin + st.inr.mean(-1))
-        for k in range(4):
+        for k, dec in enumerate((1.0, 0.55, 0.3, 0.12)):   # remote interference decays over the first UL symbols
+            sym = 10 * np.log10(self.iot_load_lin + st.inr.mean(-1) + st.sym_inr * dec)
             self.put(f"VS.UL.IoTSymbol.Sym{k}", np.where(self.n78, sym + self.rng.normal(0, 0.1, (T, C)), np.nan) * np.ceil(self.avail))
-        self.put("VS.UL.IoTGP", np.where(self.n78, 10 * np.log10(1 + st.inr_gp) + 0.2 + self.rng.normal(0, 0.1, (T, C)), np.nan))
+        self.put("VS.UL.IoTGP", np.where(self.n78, 10 * np.log10(1 + st.inr_gp + 1.4 * st.sym_inr) + 0.2 + self.rng.normal(0, 0.1, (T, C)), np.nan))
         self.put("VS.UL.NoiseFloor", nf + self.iot_mean_db)
         rtwp = nf + 10 * np.log10(self.n_prb) + self.iot_mean_db + 10 * np.log10(1 + 0.3 * self.util_ul)
         self.put("VS.UL.RTWP", rtwp)
@@ -434,7 +435,7 @@ class Gen:
         rtwp_base = nf + 10 * np.log10(self.n_prb) + 10 * np.log10(1 + 0.3 * self.util_ul)
         common = self.iot_load_lin + st.inr.mean(-1) - 0.5 * (st.branch_inr[..., 0] + st.branch_inr[..., 1])
         for b in range(4):
-            v = rtwp_base + offs[:, b] + 10 * np.log10(np.maximum(common + st.branch_inr[..., b], 1e-3)) + self.rng.normal(0, 0.15, (T, C))
+            v = rtwp_base + offs[:, b] + 10 * np.log10(np.maximum(common + st.branch_inr[..., b], 1e-3)) - st.branch_loss_db[..., b] + self.rng.normal(0, 0.15, (T, C))
             self.put(f"VS.UL.RTWPBranch.Br{b}", np.where((b < n_rx)[None, :], v, np.nan))
         self.put("VS.UL.SinrMean", self.sinr_ul * np.ceil(self.avail))
         load_share = self.iot_load_lin / (self.iot_load_lin + st.inr.mean(-1))
@@ -446,7 +447,7 @@ class Gen:
         vswr = c.vswr.to_numpy()
         for b in range(4):
             ok = (b < n_rx)[None, :]
-            self.put(f"VS.RU.VswrBranch.Br{b}", np.where(ok, vswr + self.rng.normal(0, 0.01, (T, C)), np.nan))
+            self.put(f"VS.RU.VswrBranch.Br{b}", np.where(ok, vswr + (st.vswr_add if b == 0 else 0) + self.rng.normal(0, 0.01, (T, C)), np.nan))
             self.put(f"VS.RU.TxPowerBranch.Br{b}", np.where(ok, tx_mean - 10 * np.log10(np.maximum(n_rx, 1)), np.nan))
         self.put("VS.RU.ActiveTrx", np.broadcast_to(c.active_trx.to_numpy(), (T, C)) * np.ceil(self.avail))
         self.put("VS.RU.RetTiltActual", np.broadcast_to(c.tilt_deg.to_numpy(), (T, C)))
@@ -458,7 +459,7 @@ class Gen:
         self.put("PEE.Energy", self.cols["PEE.AvgPower"] * 0.25 / 1000)
         site_i = np.array([self.topo.sidx[s] for s in c.site_id])
         tout = self.st.outdoor[:, None] + self.st.site_toff[site_i][None, :]
-        self.put("PEE.AvgTemperature", tout + 12 + 10 * self.util_dl + self.rng.normal(0, 0.3, (T, C)))
+        self.put("PEE.AvgTemperature", tout + 12 + 10 * self.util_dl + self.st.temp_add[:, site_i] + self.rng.normal(0, 0.3, (T, C)))
         self.put("PEE.MaxTemperature", self.cols["PEE.AvgTemperature"] + self.rng.uniform(1.5, 4, (T, C)))
         volt = np.zeros((T, C), np.float32) + 54.0
         for s, mode in self.st.power_mode.items():
@@ -467,7 +468,7 @@ class Gen:
         self.put("PEE.Voltage", volt + self.rng.normal(0, 0.05, (T, C)))
         self.put("VS.FH.LateCPlanePkt", self.pois(np.full((T, C), 0.05)))
         self.put("VS.FH.LateUPlanePkt", self.pois(np.full((T, C), 0.2)))
-        self.put("VS.FH.LostPkt", self.pois(np.full((T, C), 0.1)))
+        self.put("VS.FH.LostPkt", self.pois(0.1 + st.fh_loss))
 
         # delays, losses, voice, CA, paging
         self.put("DRB.AirIfDelayDl", self.noise(2 + 10 * self.util_dl ** 2 + 2 * a, 0.05))
@@ -509,10 +510,12 @@ class Gen:
             load = (self.util_dl[:, m] * self.avail[:, m]).mean(1)
             vran = bool(self.topo.sites.vran[self.topo.sites.du_id == du].iloc[0])
             d = {}
-            d["VS.HARQ.LateUl"] = self.pois(0.2 + (0.3 if vran else 0) + 40 * np.maximum(load - 0.85, 0))
+            ov = st.du_overload.get(du, np.zeros(T, np.float32))
+            load = load + ov
+            d["VS.HARQ.LateUl"] = self.pois(0.2 + (0.3 if vran else 0) + 40 * np.maximum(load - 0.85, 0) + 400 * ov)
             d["VS.HARQ.LateDl"] = self.pois(0.1 + 30 * np.maximum(load - 0.85, 0))
             d["VS.SCHED.LatencyMean"] = self.noise(120 + 260 * load ** 2 + (25 if vran else 0), 0.04)
-            d["VS.L1.SlotOverrun"] = self.pois(np.full(T, 0.05 + (0.1 if vran else 0)))
+            d["VS.L1.SlotOverrun"] = self.pois(np.full(T, 0.05 + (0.1 if vran else 0)) + 250 * ov)
             d["VS.AC.ThpLicenseCapTime"] = np.zeros(T, np.float32)
             d["VS.F1.LinkDownTime"] = np.zeros(T, np.float32)
             out[du] = ("GnbDu", d)

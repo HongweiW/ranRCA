@@ -33,3 +33,10 @@ class Config:
 
     def to_dict(self):
         return asdict(self)
+
+
+# M3: every simulated incident type, 3 instances each (2 for the area-wide and long ones)
+WIDE = {"RAN-003": 3, "RAN-016": 3, "RNX-001": 3, "PWR-001": 3, "RNX-029": 3,
+        "RAN-002": 3, "RAN-004": 3, "RAN-005": 2, "RAN-007": 3, "RAN-010": 3, "RAN-012": 3, "RNX-002": 2,
+        "RNX-007": 3, "RNX-008": 3, "RNX-018": 3, "RNX-027": 3, "RNX-031": 3, "TRN-001": 3, "TRN-002": 3,
+        "ENV-002": 3, "PWR-002": 3}

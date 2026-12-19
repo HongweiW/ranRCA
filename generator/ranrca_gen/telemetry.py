@@ -11,6 +11,7 @@ from .counters import dc_voltage
 def build(st, gen):
     topo, rng, T = st.topo, st.rng, st.T
     num, txt = st.tel, {}
+    rng2 = np.random.default_rng(st.cfg.seed + 2000)   # own stream for series added in M3 (older networks stay identical)
     for si, s in enumerate(topo.sites.itertuples()):
         site = s.site_id
         sc = topo.site_cells[site]
@@ -25,14 +26,16 @@ def build(st, gen):
         cur = np.where(mode == "battery", -load / 48, np.where(mode == "recharge", 15.0, 0.3))
         num[(site, "pwr.battery_current")] = cur + rng.normal(0, 0.2, T)
         num[(site, "pwr.site_load_w")] = load * rng.lognormal(0, 0.01, T)
-        num[(site, "pwr.rectifier_ok_count")] = np.where(np.isin(mode, ["battery", "off"]), 0, 3).astype(float)
-        num[(site, "pwr.rectifier_load_pct")] = np.where(np.isin(mode, ["battery", "off"]), 0, load / (3 * 3000) * 100 + (cur > 1) * 20)
+        nrect = np.maximum(3 - st.rect_lost[:, si], 0)
+        num[(site, "pwr.rectifier_ok_count")] = np.where(np.isin(mode, ["battery", "off"]), 0, nrect).astype(float)
+        num[(site, "pwr.rectifier_load_pct")] = np.where(np.isin(mode, ["battery", "off"]), 0, np.minimum(load / (np.maximum(nrect, 0.5) * 3000) * 100 + (cur > 1) * 20, 100))
         tout = st.outdoor + st.site_toff[si]
         num[(site, "env.outdoor_temp")] = tout + rng.normal(0, 0.2, T)
-        num[(site, "env.shelter_temp")] = np.where(mode == "off", tout + 4, 24 + 0.0008 * load) + rng.normal(0, 0.3, T)
+        num[(site, "env.shelter_temp")] = np.where(mode == "off", tout + 4, 24 + 0.0008 * load) + st.temp_add[:, si] + rng.normal(0, 0.3, T)
+        num[(site, "env.hvac_power_w")] = np.where(st.hvac_fault[:, si] | (mode == "off"), 0.0, 600 + 300 * np.sin(st.minute_of_day / 1440 * 6.28) + rng2.normal(0, 40, T))
         num[(site, "env.humidity_pct")] = np.clip(70 + 10 * np.cos((st.minute_of_day / 1440) * 2 * np.pi) + rng.normal(0, 2, T), 30, 99)
         num[(site, "pwr.battery_temp")] = 22 + 0.02 * np.abs(cur) + rng.normal(0, 0.2, T)
-        txt[(site, "env.hvac_state")] = np.where(mode == "off", "off", np.where(mode == "battery", "eco", "cooling"))
+        txt[(site, "env.hvac_state")] = np.where(st.hvac_fault[:, si], "fault", np.where(mode == "off", "off", np.where(mode == "battery", "eco", "cooling")))
         door = np.array(["closed"] * T, dtype=object)
         for a in st.fm:
             if a["alarm"] == "DOOR_OPEN" and a["object_id"] == site:
@@ -56,25 +59,30 @@ def build(st, gen):
         up = mode != "off"
         num[(link.link_id, "trn.link_util_pct")] = np.where(up, 100 * gen.vol_dl[:, sc].sum(1) / 900 / link.capacity_mbps + 1, 0)
         num[(link.link_id, "trn.latency_ms")] = np.where(up, (1.2 if link.medium == "fiber" else 2.0) + rng.normal(0, 0.05, T), np.nan)
-        num[(link.link_id, "trn.packet_loss_pct")] = np.where(up, np.abs(rng.normal(0, 0.002, T)), np.nan)
+        up = up & (st.trn_loss[:, si] < 100)
+        num[(link.link_id, "trn.packet_loss_pct")] = np.where(up, np.abs(rng.normal(0, 0.002, T)) + st.trn_loss[:, si], np.nan)
         txt[(link.link_id, "trn.link_state")] = np.where(up, "up", "down")
         if link.medium == "microwave":
-            num[(link.link_id, "trn.mw_rsl_dbm")] = -42 - rain + rng.normal(0, 0.3, T)
-            num[(link.link_id, "trn.mw_modulation")] = np.where(rain > 18, 256, np.where(rain > 10, 1024, 4096)).astype(float)
+            fade = rain + st.mw_fade_db[:, si]
+            num[(link.link_id, "trn.mw_rsl_dbm")] = -42 - fade + rng.normal(0, 0.3, T)
+            num[(link.link_id, "trn.mw_modulation")] = np.where(fade > 26, 16, np.where(fade > 18, 256, np.where(fade > 10, 1024, 4096))).astype(float)
         # sync
         if s.sync == "GNSS":
-            num[(site, "sync.gnss_satellites")] = np.round(np.clip(11 + rng.normal(0, 1.5, T), 5, 16))
-        num[(site, "sync.time_error_ns")] = np.abs(rng.normal(0, 25 if s.sync == "GNSS" else 40, T))
-        txt[(site, "sync.state")] = np.array(["locked"] * T, dtype=object)
+            sats = np.round(np.clip(11 + rng.normal(0, 1.5, T), 5, 16))
+            if site in st.sync_txt:
+                sats = np.where(st.sync_txt[site] != "locked", 0, sats)
+            num[(site, "sync.gnss_satellites")] = sats
+        num[(site, "sync.time_error_ns")] = np.abs(rng.normal(0, 25 if s.sync == "GNSS" else 40, T)) + st.sync_err_ns[:, si]
+        txt[(site, "sync.state")] = st.sync_txt.get(site, np.array(["locked"] * T, dtype=object))
         # observability
         gap = st.gap_sites.get(site, np.zeros(T, bool))
         num[(site, "obs.pm_file_received")] = (~(gap | st.site_power_off[:, si])).astype(float)
         num[(site, "obs.mgmt_link_up")] = (~(st.site_mgmt_down[:, si] | st.site_power_off[:, si])).astype(float)
     # compute nodes (vRAN edge clusters)
     for node in sorted({h for h in topo.sites.host_node if h}):
-        num[(node, "cmp.node_cpu_pct")] = 35 + 10 * gen.util_dl.mean(1) + rng.normal(0, 1.5, T)
+        num[(node, "cmp.node_cpu_pct")] = np.minimum(35 + 10 * gen.util_dl.mean(1) + st.node_cpu_add.get(node, 0) + rng.normal(0, 1.5, T), 100)
         num[(node, "cmp.node_mem_pct")] = 52 + rng.normal(0, 0.5, T)
-        num[(node, "cmp.vdu_l1_core_util_pct")] = 40 + 35 * gen.util_dl.mean(1) + rng.normal(0, 2, T)
+        num[(node, "cmp.vdu_l1_core_util_pct")] = np.minimum(40 + 35 * gen.util_dl.mean(1) + 1.2 * st.node_cpu_add.get(node, 0) + rng.normal(0, 2, T), 100)
         num[(node, "cmp.node_ready")] = np.ones(T)
     # assemble; samples are lost when the OSS cannot reach the object
     rows = []

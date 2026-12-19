@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from . import counters, scenario, sim, telemetry, topology
-from .config import Config
+from .config import WIDE, Config
 
 
 def run(cfg, out):
@@ -85,8 +85,15 @@ def main():
     ap.add_argument("--out", default="data/generated/net1")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--days", type=int, default=28)
+    ap.add_argument("--preset", default="slice", choices=["slice", "wide", "quiet"],
+                    help="slice: the M2 vertical slice (5 incident types); wide: M3, every simulated incident type; "
+                         "quiet: no faults, only benign events and process confounders (false-alarm test)")
     a = ap.parse_args()
     cfg = Config(name=Path(a.out).name, seed=a.seed, days=a.days)
+    if a.preset == "wide":
+        cfg.incidents = dict(WIDE)
+    elif a.preset == "quiet":
+        cfg.incidents = {}
     m = run(cfg, a.out)
     print(json.dumps({k: v for k, v in m.items() if k != "config"}, indent=1))
 
