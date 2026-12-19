@@ -49,7 +49,18 @@ hit when the answer is in the label's `accept` list; labels with no card (taxono
   ranRCA items where one exists (RSRP → weak_rsrp_share inverted, BLER, MCS, UL SNR, DL/UL bytes → throughput, PRB
   utilisation); the rest are shown by their own names.
 - Smoke test (2 per label, 22 cases): signature 0.10 / 0.25 (top-1 / top-3), bare 0.05 / 0.30, cards 0.10 / 0.35;
-  shortlist recall 0.60; "NONE" never chosen for Doppler. Full run (20 per label): see below.
+  shortlist recall 0.60; "NONE" never chosen for Doppler.
+- Full run (20 per label, 220 cases, 200 with a card; `eval/results/external/telecomts-20261219-153408-full.json`):
+
+  | Ranker | Top-1 | Top-3 | Most frequent first answer | Doppler answered NONE |
+  |---|---|---|---|---|
+  | signature (no LLM) | 0.135 | 0.195 | RAN-004 (wins on handover, congestion, allocation cases) | 0 / 20 |
+  | bare Nemotron | 0.010 | 0.300 | RNX-004 on 186 of 200 cases | 0 / 20 |
+  | Nemotron + cards | 0.110 | 0.300 | RAN-003 | 0 / 20 |
+
+  Shortlist recall 0.56. Where cards help: co-channel interference mild 0.05 → 0.50 top-1, severe 0.05 → 0.30.
+  Where nothing works: handover ping-pong (0 everywhere: no HO counters in the data), real jamming (0.05), antenna
+  failure (0 top-1). Signature alone does best on congestion and RF filters (0.25-0.35 top-1).
 - What it shows so far:
   1. **Observability limit, as expected**: most card fingerprints rest on counters a UE trace does not have (per-PRB
      IoT, RX branches, neighbours, alarms, change log). With 3-5 measurable items, the cards cannot separate
@@ -57,8 +68,9 @@ hit when the answer is in the label's `accept` list; labels with no card (taxono
   2. **Signature score flaw**: the score divides by sqrt(items with data), so a card with one measurable item that
      agrees scores as high as a card with five that all agree. RAN-004 tops congestion cases for this reason. Fix:
      weight by coverage (share of the card's items that have data), item 3 of the landscape backlog.
-  3. **Bare Nemotron collapses onto RNX-004/RNX-005** whatever the evidence (a prior, not reasoning). With cards it
-     follows the shortlist order. Neither ever answers NONE for the Doppler gap.
+  3. **Bare Nemotron collapses onto RNX-004** (93 % of first answers) whatever the evidence: a prior, not reasoning.
+     With cards it moves to RAN-003 for most UL-looking cases. Neither ever answers NONE for the Doppler gap, so
+     the prompt's "NONE" escape does not work on this model; the harness needs an explicit "does any card fit?" gate.
   4. **Real jamming is subtle at this granularity**: windows labelled "jamming" show almost no shift against the
      jammer-off reference except the UL buffer. A detector tuned on synthetic faults would miss it.
 - Use for ranRCA: a **limited-observability robustness test** (how gracefully ranking degrades when most items are
