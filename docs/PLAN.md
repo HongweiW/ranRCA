@@ -53,9 +53,9 @@
 ## Backlog: external validation (from the landscape study, 2026-12-19)
 Full study in docs/landscape.md. The user wants to come back to this, especially to the public datasets for testing
 ranRCA on data its own generator did not produce.
-- [ ] TeleLogs (HF `netop/TeleLogs`, gated: request access): map C1-C8 onto cards, Nemotron bare vs + cards
-- [ ] TelecomTS (`Ali-maatouk/TelecomTS`, MIT): detector and RF/congestion cards on real testbed noise and jamming
-- [ ] Huawei alarm data (`shaido987/alarm-rca`, `gcastle-hub/dataset` PCIC 2021): grouping / root-device ranking on real alarm storms
+- [ ] TeleLogs (HF `netop/TeleLogs`, gated: request access): map C1-C8 onto cards, Nemotron bare vs + cards (mapping done; blocked on HF login; docs/external_validation.md)
+- [x] TelecomTS (`Ali-maatouk/TelecomTS`, MIT): adapter + runner `eval/external/telecomts.py`; results in docs/external_validation.md
+- [x] Huawei alarm data (`gcastle-hub/dataset`; alarm-rca data is not public): FM realism stats + localisation baselines `eval/external/huawei_alarm.py`; THP causal learning still open
 - [ ] Sleeping-Cell-KPI-Data (`mingzhao2019`): spot check of RNX-001
 - [ ] oCUDU fault injection (FALCON-style stress-ng / tc): real labelled vRAN cases
 - [ ] Baselines: earliest critical alarm, most upstream failing layer, BARO, PyRCA; RCAEval metrics (AC@k, Avg@k)

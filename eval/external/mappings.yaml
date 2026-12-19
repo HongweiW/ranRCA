@@ -1,0 +1,69 @@
+# Label mappings from external datasets onto ranRCA card ids, for review.
+# accept: ids that count as a correct answer (first = closest). Empty = no ranRCA card (taxonomy gap).
+# Each mapping is a domain judgement made on 2026-12-19; change it here if you disagree, results are re-scored.
+
+telecomts:
+  # TelecomTS (Feng et al., ICML 2026): one UE, one cell, 100 ms samples, 128-sample windows (12.8 s).
+  # 10 synthetic anomaly types (formula-injected into real testbed traces) + 1 real (over-the-air jammer).
+  labels:
+    Jamming:
+      accept: [RAN-004, RAN-003]
+      note: Real wideband jammer. ranRCA has no "jamming" wording; RAN-004 (wideband RTWP) is the closest.
+    Co-Channel Interference (Mild):
+      accept: [RNX-005, RAN-003, RNX-003]
+      note: '"Overlapping frequency channels between neighbouring cells"; DL SINR loss with RSRP drop.'
+    Co-Channel Interference (Severe):
+      accept: [RNX-005, RAN-003, RNX-003]
+      note: Same as mild, larger.
+    Antenna Failure:
+      accept: [RAN-007, RAN-020, RNX-008, RNX-007]
+      note: Card choice depends on the branch; any antenna-path card counts.
+    Faulty RF Filters (Temporal):
+      accept: [RNX-007, RAN-004, RAN-007, RNX-008]
+      note: Degraded filter in the RF chain; RX chain fault (RNX-007) or raised noise floor (RAN-004).
+    Buffer Overflow (Gradual Buildup):
+      accept: [RAN-005, RNX-014]
+      note: '"Offered UL load exceeds UL capacity, congestion or scheduling misconfiguration".'
+    High Network Congestion (Gradual Buildup):
+      accept: [RAN-005, RNX-025]
+    High Network Congestion (Sudden Spike):
+      accept: [RAN-005, RNX-025]
+    Faulty Handover Algorithm (Too Frequent):
+      accept: [RNX-013, RAN-006]
+      note: Ping-pong; RNX-013 (mobility robustness) is the card.
+    Resource Allocation Bugs:
+      accept: [RNX-032, RAN-018]
+      note: Scheduler / allocation software fault.
+    Doppler Shift (Severe):
+      accept: []
+      note: No ranRCA card. High-speed UEs (rail, motorway) are a known RAN problem; TeleLogs C1 (speed > 40 km/h) is the same gap.
+
+telelogs:
+  # TeleLogs (Sana et al., arXiv 2507.21974; GSMA Open-Telco): 5G drive test + engineering parameters,
+  # symptom DL throughput < 600 Mbps, 8 causes. Wording from the paper, Sec. IV-D.
+  labels:
+    C1:
+      text: Test vehicle speed exceeds 40 km/h, which affects link quality and increases handover frequency.
+      accept: []
+      note: UE speed; no card (same gap as Doppler above).
+    C2:
+      text: The downtilt angle of the serving cell is too large, causing weak coverage at the far end.
+      accept: [RAN-009]
+    C3:
+      text: The serving cell coverage distance exceeds 1 km, resulting in poor RSRP.
+      accept: [RAN-015, SVC-001]
+    C4:
+      text: Non-colocated co-frequency neighboring cells cause severe interference.
+      accept: [RNX-005]
+    C5:
+      text: Neighbor cell and serving cell have the same PCI mod 30, so their reference signals overlap.
+      accept: [RNX-011]
+    C6:
+      text: Frequent handovers degrading user performance.
+      accept: [RNX-013, RAN-006]
+    C7:
+      text: Misconfigured handover thresholds degrading user performance.
+      accept: [RNX-013, RAN-013]
+    C8:
+      text: The average scheduled RBs of the serving cell are below 160, which affects user throughput.
+      accept: [RAN-018, RAN-005]

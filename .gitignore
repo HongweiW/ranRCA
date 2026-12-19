@@ -7,3 +7,6 @@ data/generated/
 .env
 eval/results/*.json
 eval/results/*.log
+data/external/
+eval/results/external/*.json
+eval/results/external/*.log
