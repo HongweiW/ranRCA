@@ -11,3 +11,4 @@ data/external/
 eval/results/external/*.json
 eval/results/external/*.log
 .dash/
+eval/results/live/

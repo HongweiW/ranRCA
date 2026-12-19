@@ -4,8 +4,8 @@ Knowledge-driven, no LLM. For a root R:
   * effects: every incident S in R's `effects` (cascade map) whose signature matches on a cell or site of the case;
   * co-victims: other cells of the case where R's own signature matches (one interferer hitting several cells,
     ducting over an area, an event crowding several neighbours).
-Site-scope incidents are reported once per site. The verdict LLM sees the proposals and may drop or add; the final
-answer keeps the LLM's groups plus the proposals it did not reject.
+Site-scope incidents are reported once per site. The answer's grouped_symptoms are these proposals; the model's own
+groups are kept beside them for the record, split by the cascade gate (harness/agent.py _add_groups).
 """
 from .cards import all_cards, taxonomy
 from .shortlist import score_cell

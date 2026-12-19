@@ -1,0 +1,36 @@
+# Verification UI
+
+A local web app to check the RCA agent case by case against the truth, and to read the code behind each step.
+
+    PYTHONPATH=. .venv/bin/python ui/server.py            # http://127.0.0.1:8765
+    PYTHONPATH=. .venv/bin/python ui/server.py --host 0.0.0.0 --port 8765   # from another machine
+
+Standard library only (`http.server`); no build step. The frontend is plain JS in `ui/static/`.
+
+## Pages
+
+| Page | What it shows |
+|---|---|
+| Overview `#/` | Architecture diagram (click a box), the key operations with the call that does each, the scores of every saved mode on the chosen network, and the case explorer: filter by fault type, truth category and outcome in a mode; timeline of cases; rank of the true incident in each mode; faults the detector missed. |
+| Case `#/case/<net>/<cid>/<tab>` | Window, sites, focus cells, detector events, truth with its cascade members, the verdict of each mode. Tabs: **Ranked answer** (roots, confidence, probable cause, evidence with ungrounded numbers in red, gate attempts), **KPIs & events** (each item against its baseline band, alarms, changes), **Shortlist** (signature score per card, item by item: expected vs observed), **Reasoning sequence** (a sequence diagram of the hand-overs: detector → case view → shortlist → harness → LLM → gates → grouping; click an arrow for what was passed), **Summary & messages** (the anomaly summary and every LLM message and reply), **Grouping** (proposals vs true members, and the model's own groups through the cascade gate), **Raw JSON**. Buttons run the agent live in any mode. |
+| Component `#/component/<id>` | What the component does, inputs and outputs, the rules it follows, where it sits in the architecture, its constants and functions, and its source. The detector page adds the case timeline and the site map; the evaluation page the ablation and robustness charts. |
+| Knowledge `#/cards`, `#/card/<id>` | All incident cards: filter by family and role; each card rendered with its signature, causes, effects and look-alikes as links. |
+
+## Data it reads
+
+- `data/generated/<net>/`: the networks (any directory with a `manifest.json`).
+- `eval/results/<net>-<time>-<tag>.json`: for each mode, the latest saved run of the network. The case ids come from the
+  latest run, so the results line up with them.
+- `eval/results/live/<net>/<case>-<mode>.json`: live runs started from the UI. They take precedence over saved runs in
+  the case page and are marked "live" in the case list. They are not committed.
+- `eval/results/summary.csv`: the cross-network table on the evaluation page (`tools/build_results.py`).
+
+Runs saved before 2026-12-19 21:00 hold the answer, shortlist scores and summary but not the LLM messages; the
+sequence for those is reconstructed from the saved result. A live run records everything (`trace`, `llm_calls`,
+`signature_detail`, `gate_history`, added to the agent's result for this UI).
+
+## API
+
+`GET /api/overview`, `/api/net/<net>/cases`, `/api/net/<net>/case/<cid>`, `/api/net/<net>/series?obj=&name=&kind=kpi|tel&t0=&t1=`,
+`/api/net/<net>/detector`, `/api/cards`, `/api/cards/<id>`, `/api/source?path=<repo file>` (harness, ranrca, eval, generator,
+tools, docs, ui, knowledge only); `POST /api/net/<net>/case/<cid>/run?mode=rules|bare|tools|full|board`.

@@ -20,6 +20,7 @@ with a rich harness, over a synthetic NR SA network to rank probable root causes
 | `ranrca/` | Public interface `ranrca.api` (stored network or live snapshot) and the oCUDU demo adapter (docs/integration.md) |
 | `generator/` | Synthetic NR SA network and fault generator (docs/generator.md); presets `slice`, `wide`, `quiet` |
 | `eval/` | Evaluation runner and queue (`run_eval.py`, `run_all.sh`), results in `eval/results/`, summary in docs/results.md |
+| `ui/` | Verification UI: overview, case explorer, per-case reasoning sequence and messages, component pages with code (docs/ui.md) |
 | `tools/` | Knowledge lint, cascade map, SOP export, review builder, robustness variants (`perturb.py`), results builder |
 | `tests/` | Unit tests (`.venv/bin/python -m pytest`) |
 
@@ -31,4 +32,5 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m generator.ranrca_gen --out data/generated/net2 --seed 11 --preset wide    # M3 wide
 # local model: vLLM serving Nemotron at http://localhost:8000/v1 as "nemotron" (RANRCA_LLM_URL / RANRCA_LLM_MODEL)
 PYTHONPATH=. .venv/bin/python eval/run_eval.py --net data/generated/net1 --modes rules,full
+PYTHONPATH=. .venv/bin/python ui/server.py      # verification UI on http://127.0.0.1:8765
 ```
