@@ -64,6 +64,7 @@ def chat(messages, think=False, max_tokens=4000, temperature=0.3, usage=None, re
             model=MODEL, messages=messages, temperature=temperature, top_p=0.95, max_tokens=max_tokens,
             extra_body={"chat_template_kwargs": {"enable_thinking": think}})
         content = r.choices[0].message.content or ""
+        overrun = think and r.choices[0].finish_reason == "length"
         if "</think>" in content:
             content = content.split("</think>", 1)[1]
         obj = parse_json(content)
@@ -72,10 +73,13 @@ def chat(messages, think=False, max_tokens=4000, temperature=0.3, usage=None, re
             with usage._l:
                 usage.log.append({"t": round(t0, 2), "messages": [dict(m) for m in messages], "reply": content,
                                   "prompt_tokens": r.usage.prompt_tokens, "completion_tokens": r.usage.completion_tokens,
-                                  "seconds": round(time.time() - t0, 1), "parsed": obj is not None})
+                                  "seconds": round(time.time() - t0, 1), "parsed": obj is not None,
+                                  "think": think, "overrun": overrun})
         if obj is not None:
             return obj, content
         last = content
+        # A reasoning overrun is asked again with reasoning on. Measured on net2 (2026-12-20): retrying without
+        # reasoning, with a 20k cap, gave 67/84 % against 79/93 % for this; reasoning off throughout 68/86 %.
         messages = messages + [{"role": "assistant", "content": content[-2000:]},
                                {"role": "user", "content": "Your answer was not one valid JSON object. Answer again with the JSON object only."}]
     return None, last

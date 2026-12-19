@@ -96,8 +96,18 @@ when merging.
   full-mode cases needed a second call, and every one of them used at least 12,000 completion tokens: the first call
   spends its whole budget reasoning and returns no answer, and `llm.chat` asks again. Completion tokens are 59 % of all
   tokens. The answers are right (the retry succeeds), but about 40 % of the time and tokens per case is wasted. One
-  live run (net2 C010) needed three empty calls before the gate asked for a fresh attempt. Under test: the same run with
-  reasoning off (`--no-think`, tag m3-nothink); other options are a larger cap or a reasoning budget.
+  live run (net2 C010) needed three empty calls before the gate asked for a fresh attempt. Measured on net2 full (2026-12-20):
+
+  | Setting | Top-1 | Top-3 | Tokens / case | Wall for 66 cases |
+  |---|---|---|---|---|
+  | reasoning on, 12k cap, overrun asked again with reasoning (kept) | 79 % | 93 % | 40.7k | 55 min |
+  | reasoning off (`--no-think`) | 68 % | 86 % | 12.6k | 9 min |
+  | 20k cap, overrun asked again without reasoning | 67 % | 84 % | 33.2k | 46 min |
+
+  A bigger cap does not help: 43 of 68 reasoning calls overran 20k too. The second reasoning call, told to answer with
+  the JSON object only, reasons briefly and answers well; that is where the accuracy comes from. The waste stays, as
+  the price of 11 points of top-1. Each call now records whether it reasoned and whether it overran (UI: "reasoning
+  ran out of room").
 - **Grouping drops correct model groups: measured, not changed.** On net2 C010 the grouping tool found 1 of the 3
   cells the GPS loss took off air, while the model's gate-kept groups named all three. Merging every gate-kept model
   group into the answer (`tools/regroup.py`-style rescoring of the saved runs) adds about 25 wrong groups per right one:

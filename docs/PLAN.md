@@ -44,8 +44,10 @@
 - [x] Grouping tool after the UI review (2026-12-19): area-wide causes grow over neighbours, co-victims need the
   card's lead item, an outage-long counter gap counts in the grouping view only. net2 grouping 0.57 -> 0.68 on the
   saved answers (tools/regroup.py). Merging the model's gate-kept groups was measured and rejected (0.57 -> 0.37).
-- [ ] Reasoning budget: 12k-token cap overran on 58/66 net2 cases. Measured: reasoning off 68/86 % at 12.6k
-  tokens/case vs on 79/93 % at 40.7k. Under test: 20k cap (context permitting), an overrun retried without reasoning.
+- [x] Reasoning budget (2026-12-20): the 12k-token cap overran on 58/66 net2 cases. Measured on net2 full: as is
+  79/93 % at 40.7k tokens/case; reasoning off 68/86 % at 12.6k; 20k cap with overruns retried without reasoning
+  67/84 % at 33.2k (43 of 68 reasoning calls still overran). Kept as is: the retry with reasoning on and "answer with
+  the JSON only" is what produces the better answers. `--no-think` stays as the fast option.
 
 ## M4: robustness
 - [x] Variants (`tools/perturb.py`, `--preset quiet`): net2-noalarm (no FM at all), net2-lossy (40 % of alarms
