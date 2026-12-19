@@ -8,6 +8,7 @@ Site-scope incidents are reported once per site. The answer's grouped_symptoms a
 groups are kept beside them for the record, split by the cascade gate (harness/agent.py _add_groups).
 """
 from .cards import all_cards, taxonomy
+from .case import MISSING_RUN
 from .shortlist import score_cell
 
 SITE_SCOPES = {"site", "hub", "transport", "node"}
@@ -15,12 +16,16 @@ VICTIM_SCOPES = {"cell", "sector", "cluster", "cell_cluster"}
 MIN_SCORE = 0.9
 CO_VICTIM_MIN = 0.3
 MAX_CELLS = 40
+AREA_SCOPES = {"cluster", "area"}
+MAX_AREA_CELLS = 80
 
 
-def propose(view, root, min_score=MIN_SCORE, max_out=32):
+def propose(view, root, min_score=MIN_SCORE, max_out=48):
     cards = all_cards()
     if root not in cards or not hasattr(view, "case"):
         return []
+    if hasattr(view, "variant"):
+        view = view.variant(gap_run=MISSING_RUN)   # an outage of a few hours inside a long case counts as missing
     s = view.s
     cells = [c for c in view.case.cells if c in s.cell_site][:MAX_CELLS]
     sites = sorted({s.cell_site[c] for c in cells})
@@ -43,11 +48,29 @@ def propose(view, root, min_score=MIN_SCORE, max_out=32):
         # too. A co-victim needs the card's lead (first) signature item to agree and an overall positive score.
         near = list(dict.fromkeys(cells + s.site_cells[root_site] + list(s.neighbours(root_cell))))[:MAX_CELLS]
         rows = {c: score_cell(rc, view, c) for c in near}
-        for c in sorted(near, key=lambda c: -rows[c]["score"]):
-            r = rows[c]
+
+        def hit(r):
+            # the lead (first) signature item is the card's own cell-level evidence; site and area items (alarms,
+            # area telemetry) are shared by every cell around, so without the lead a cell is not a victim (net2
+            # RNX-002: FDD n28 cells matched on the area's ducting index alone)
             lead = bool(r["items"]) and r["items"][0]["match"] >= 1.0 and r["items"][0]["observed"] != "low"
-            if r["score"] >= min_score or (lead and r["score"] >= CO_VICTIM_MIN):
-                add(root, c, "co-victim", r["score"])
+            return lead and r["score"] >= CO_VICTIM_MIN
+
+        if rc.meta.get("scope") in AREA_SCOPES:
+            # an area-wide cause (ducting, an interferer over a cluster) spreads past the cells the detector saw:
+            # grow from every hit cell to its neighbours (net2 RNX-002: 20 victims, 2 in the case)
+            todo = [c for c in near if hit(rows[c])]
+            while todo and len(rows) < MAX_AREA_CELLS:
+                for n in s.neighbours(todo.pop(0)):
+                    if n not in rows and n in s.cell_site and len(rows) < MAX_AREA_CELLS:
+                        rows[n] = score_cell(rc, view, n)
+                        if rows[n]["score"] >= min_score:    # a grown cell needs the full score, not the lead
+                            todo.append(n)
+                        else:
+                            rows.pop(n)
+        for c in sorted(rows, key=lambda c: -rows[c]["score"]):
+            if hit(rows[c]):
+                add(root, c, "co-victim", rows[c]["score"])
     if "benign" in root_role or "process" in root_role:
         return out[:max_out]                # a benign event or planned work is not a fault cascade
     cand, cell_effects = [], []

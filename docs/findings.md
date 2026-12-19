@@ -9,7 +9,7 @@ changed along the way and why, and what is still open.
 |---|---|---|
 | Fault top-3 ≥ 85 % | 100 % | 93 % |
 | Fault top-1 ≥ 65 % | 100 % | 79 % |
-| Grouping F1 ≥ 0.8 | 0.80 | 0.57 (missed) |
+| Grouping F1 ≥ 0.8 | 0.80 | 0.57 in the run; 0.68 with the current grouping tool, rescored offline (missed) |
 | False alarms | 2 cases called fault (one-cell KPI blips of 2-3.5 h) | 0, plus 9 duplicate cases of real incidents |
 | Cost per incident | 2.1 LLM calls, about 34k tokens, about 5 min wall with 8 in parallel on one GH200 | 2.3 calls, about 41k tokens |
 
@@ -98,9 +98,38 @@ when merging.
   tokens. The answers are right (the retry succeeds), but about 40 % of the time and tokens per case is wasted. One
   live run (net2 C010) needed three empty calls before the gate asked for a fresh attempt. Under test: the same run with
   reasoning off (`--no-think`, tag m3-nothink); other options are a larger cap or a reasoning budget.
-- **Grouping drops correct model groups.** On net2 C010 the grouping tool found 1 of the 3 cells the GPS loss took off
-  air; the model's own groups named all three and the cascade gate kept them, but the answer uses only the tool's
-  groups. Merging the gate-kept model groups with the tool's proposals is the next grouping change to measure.
+- **Grouping drops correct model groups: measured, not changed.** On net2 C010 the grouping tool found 1 of the 3
+  cells the GPS loss took off air, while the model's gate-kept groups named all three. Merging every gate-kept model
+  group into the answer (`tools/regroup.py`-style rescoring of the saved runs) adds about 25 wrong groups per right one:
+  F1 falls from 0.57 to 0.37 on net2 and from 0.80 to 0.48 on net1. The answer keeps the tool's groups only.
+
+## Grouping tool changes (2026-12-19, measured offline on the saved runs with tools/regroup.py)
+
+Grouping depends only on the top root, so a grouping change is scored on the saved answers without the model. Where
+net2's misses were: ducting (RNX-002) co-victims outside the detector's cells, site outages cascaded from a transport
+cut, event-crowd cells.
+
+1. **Grow area-wide causes.** For cluster and area scope cards the co-victim search grows from each hit cell to its
+   neighbours (up to 80 cells). RNX-002-034 had 20 victims and 2 cells in its case. Not for cell_cluster (event
+   crowds): growing there finds neighbours absorbing spilled traffic (net1 C024).
+2. **A co-victim needs the card's lead item.** Area telemetry (the ducting index) and site alarms are shared by
+   every cell around; FDD n28 cells were matched on the ducting index alone.
+3. **An outage-long counter gap is "missing" in the grouping view.** A cell counts its counters missing when half
+   the case window is missing; a 3.5 h transport-cut outage inside a 3-day case (net2 C002) was "normal". The
+   grouping tool now also counts a run of 4 missing ROPs (`CaseView.variant(gap_run=4)`). Ranking keeps the half-window
+   rule: with the run rule there, unrelated PM collection gaps merged into a case outranked the real root (net2 C017
+   RAN-004, C060 RNX-007, rules mode).
+
+| Saved run (full mode) | before | after |
+|---|---|---|
+| net2 | 0.57 | 0.68 (P 0.63, R 0.73) |
+| net2 lossy | 0.70 | 0.72 |
+| net2 no alarms | 0.69 | 0.70 |
+| net1 | 0.80 | 0.80 |
+| net3 quiet | 0.96 | 0.96 |
+
+Still short of 0.8 on net2. Most remaining wrong groups are ducting cells the generator hit by 4-10 dB: they carry the
+RNX-002 signature in full, but truth lists only cells hit above 10 dB (question 5).
 
 ## Questions for the user's review
 
@@ -109,3 +138,5 @@ when merging.
 2. Duplicate tickets: attach them to the open incident automatically, or show them as linked?
 3. Should a one-cell KPI blip of 2-3 h with no alarm open a case at all (net1's two remaining false alarms)?
 4. Apply the oCUDU drop-in to the demo repository (docs/integration.md), or keep ranRCA standalone for now?
+5. Ducting truth lists only cells hit above 10 dB; cells hit by 4-10 dB carry the same signature and the grouping
+   tool reports them. Should a NOC group them with the ducting incident (then the truth should list them), or not?

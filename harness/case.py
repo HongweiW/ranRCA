@@ -1,6 +1,7 @@
 """One case under analysis: resolve every data item a card can name into a state with its numbers, and compress the
 case into an anomaly summary (the text the LLM reads). Tools compute; the cards interpret.
 """
+import copy
 import numpy as np
 import pandas as pd
 
@@ -75,6 +76,17 @@ def classify(vals, med, spr, name):
     return "normal", info
 
 
+MISSING_RUN = 4   # consecutive missing ROPs (1 h): a counter gap long enough to be an outage (grouping view)
+
+
+def _longest_run(a):
+    best = cur = 0
+    for x in a:
+        cur = cur + 1 if x else 0
+        best = max(best, cur)
+    return best
+
+
 class CaseView:
     def __init__(self, store, base, case):
         self.s, self.b, self.case = store, base, case
@@ -85,6 +97,7 @@ class CaseView:
         self.sites = list(dict.fromkeys([store.cell_site[c] for c in self.focus] + case.sites))
         self.facts = {}        # item name -> list of fact dicts (for grounding)
         self._cache = {}
+        self.gap_run = None    # consecutive missing ROPs that also make a counter "missing" (grouping only)
 
     def _diverse(self, cells, case, k=4):
         """Most anomalous cell first; then cells that add a different site or a different main anomaly."""
@@ -115,6 +128,13 @@ class CaseView:
         return ts[(ts >= self.t0) & (ts < self.t1)]
 
     # ------------------------------------------------------------------ item resolution
+    def variant(self, **kw):
+        """A copy with its own cache and facts and some settings changed (e.g. gap_run for the grouping tool)."""
+        v = copy.copy(self)
+        v._cache, v.facts = {}, {}
+        v.__dict__.update(kw)
+        return v
+
     def state(self, name, cell=None):
         cell = cell or self.focus[0]
         key = (name, cell)
@@ -158,9 +178,14 @@ class CaseView:
         w, med, spr = self.b.kpi(name)
         pres = self.s.presence[cell].reindex(grid)
         miss = (~pres).astype(float)
-        if miss.mean() >= 0.5:      # mostly missing: the counters are missing, not changed
+        run = _longest_run(~pres.to_numpy(dtype=bool))
+        # mostly missing: the counters are missing, not changed. With gap_run set (the grouping tool's view), one
+        # outage-long gap counts too: a site down for a few hours inside a case of days (net2 TRN-001 cascades) is
+        # "normal" by the half-window rule alone. Not for ranking: an unrelated PM collection gap merged into a case
+        # then outranks its real root (net2 C017, C060 in rules mode).
+        if miss.mean() >= 0.5 or (self.gap_run and run >= self.gap_run):
             n_miss = int((~pres).sum())
-            return "missing", {"object": cell, "missing_rops": n_miss, "of_rops": len(grid)}
+            return "missing", {"object": cell, "missing_rops": n_miss, "of_rops": len(grid), "longest_gap_rops": run}
         st, info = classify(w[cell].reindex(grid), med[cell].reindex(grid), spr[cell].reindex(grid), name)
         info["object"] = cell
         if shown and shown != name:
