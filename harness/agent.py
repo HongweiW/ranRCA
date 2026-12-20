@@ -209,15 +209,17 @@ class Agent:
         step("decide", t, llm_calls=usage.calls, gate_history=ans.get("gate_history", []))
         t = time.time()
         ans = self._finalise(ans, sl)
-        explain(ans, view, [x["id"] for x in scores])
         step("finalise", t, roots=[r["incident"] for r in ans["ranked_roots"]],
-             padded=[r["incident"] for r in ans["ranked_roots"] if r.get("padded")],
-             bands=[r["band"] for r in ans["ranked_roots"]], assessment=ans["assessment"]["kind"])
+             padded=[r["incident"] for r in ans["ranked_roots"] if r.get("padded")])
         if self.mode in ("rules", "full", "board"):
             t = time.time()
             self._add_groups(ans, view)
             step("grouping", t, proposals=len(ans["grouped_symptoms"]), model_kept=len(ans.get("groups_from_model", [])),
                  model_dropped=len(ans.get("groups_dropped_by_gate", [])))
+        t = time.time()
+        # after grouping: the assessment checks whether a second cause is already grouped as the first one's consequence
+        explain(ans, view, [x["id"] for x in scores])
+        step("explain", t, bands=[r["band"] for r in ans["ranked_roots"]], assessment=ans["assessment"]["kind"])
         res.update(answer=ans, summary_tokens=len(summary) // 4, usage=usage.to_dict(),
                    seconds=round(time.time() - t0, 1), summary=summary, trace=trace, llm_calls=usage.log)
         return res

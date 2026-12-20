@@ -39,6 +39,8 @@ It replaces the demo's four alarm rules. It says where and when something is off
   or site-wide PM gaps of one hub starting together (collector failure).
 - Area-wide fronts: events with the same main item starting within 1 h on 4 or more sites of a hub (ducting, rain,
   collector gaps) form their own case and recur into it within 30 h; they do not absorb local faults.
+- Priority (user decision 2026-12-20): a case of one cell with KPI deviations only, lasting 2 to 4 h (no alarm, no
+  gap, no neighbour), is opened at low priority with the reason. Under 2 h it opens no case at all.
 
 ## Item states
 
@@ -72,6 +74,36 @@ its counters, which the summary prints as one line.
    first-tier neighbours (the card's lead item must agree). Benign and process roots get no cascade. The same tool
    gives the rules mode its grouping.
 
+## Ranked causes, confidence and linked cases (2026-12-20)
+
+The RCA does not have to settle on one root (user decision, 2026-12-20). The deciding call asks for 3 to 5 causes,
+each with evidence, data against it, what is not certain and the next check; two causes that fit and that the cascade
+map links may both stay at the top. After the call, code adds (`harness/explain.py`):
+
+- **Confidence band** per cause, by plain rules (the model's own 0..1 confidence is badly calibrated: its 0.7-0.9
+  answers were right about 1 time in 8 on net2):
+  - high: rank 1, model confidence ≥ 0.9, at least 0.2 above rank 2, and one of the two best signature matches;
+  - medium: any other rank 1;
+  - low: rank 2 that is one of the two best signature matches or that the model rates ≥ 0.9;
+  - unlikely: the rest (listed as "also considered").
+  The rules were set on net1 and checked on net2 and the robustness variants (results.md has the band accuracy).
+- **Data fit**: the cause's card signature read on the case: items seen as expected, contradicted, without data.
+  Grounded by construction; missing data becomes the "not certain" note when the model gives none.
+- **Links** between listed causes: can cause / can be caused by (cascade map), look-alike of (confused_with), with the
+  card's "telling it apart" row as the check that separates them.
+- **Assessment** for the case: clear (rank 1 high), linked pair (two root-role causes joined by the cascade map, rank 1
+  and a shown rank 2: the data does not show which came first), open, or benign. A cause next to its own symptom (mains
+  failure with battery discharge) is not a pair.
+
+**Linked cases** (`harness/linking.py`, user decision: show as linked, do not merge): a case whose first cause (a
+fault) is a shown cause of an earlier case, on a shared site (or the same hub area for area-wide causes), starting
+within 24 h of that case's end, gets `linked_to` with the reason.
+
+**Light co-victims**: the grouping tool marks each co-victim strong or light with its reading. A card can name the
+reading and the strong threshold (`severity_item`; RNX-002: guard-period IoT rise ≥ 10 dB); otherwise a co-victim
+under 60 % of the root cell's lead-item rise is light. The generator's RNX-002 truth lists cells hit by 4-10 dB as
+light co-victims (user decision 2026-12-20).
+
 ## Ablation modes
 
 | Mode | What the model gets |
@@ -87,3 +119,9 @@ Truth instances are matched to the detected case on their site with overlapping 
 roots are scored on top-1 / top-3 of the incident id; benign and process instances (special event, data gap, maintenance)
 are scored the same way but reported apart. Grouping precision / recall / F1 is on (incident, object) pairs of the truth
 members. Cases with no truth instance are false-alarm cases: a fault id as top root counts against the system.
+
+Ranked-cause scores: top-1 or linked pair (the truth is first, or in the pair the assessment names), truth among the
+shown causes (high, medium, low), shown causes per case, and per band how many listed causes are a truth incident of
+their case. Linked cases: a link is right when both cases overlap the same truth instance; a duplicate (a no-truth
+case overlapping an instance whose primary case started earlier) is found when it is linked.
+`tools/reexplain.py` re-runs the explain and linking steps on a saved run without the LLM.

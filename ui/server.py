@@ -180,6 +180,7 @@ def api_cases(name, q):
         tr = N.truth_of_case(cid)
         prim = [t for t in tr if t["role"] in ("root", "benign", "process")]
         row = {"cid": cid, "t0": c["t0"], "t1": c["t1"], "sites": c["sites"], "n_cells": len(c["cells"]),
+               "priority": c.get("priority", "normal"), "priority_reason": c.get("priority_reason", ""),
                "kinds": sorted({e["kind"] for e in c["events"]}),
                "truth": [{"iid": t["iid"], "incident": t["incident"], "role": t["role"],
                           "name": tax.get(t["incident"], ("?",))[0]} for t in prim],
@@ -194,7 +195,12 @@ def api_cases(name, q):
             want = [t["incident"] for t in prim]
             ranks = [rank_of(roots, w) for w in want]
             best = min([x for x in ranks if x], default=None)
-            row["modes"][m] = {"top": roots[:3], "rank": best, "live": m in live}
+            a = r["answer"]
+            row["modes"][m] = {"top": roots[:3], "rank": best, "live": m in live,
+                               "band": (a["ranked_roots"][0].get("band") if a["ranked_roots"] else None),
+                               "assessment": (a.get("assessment") or {}).get("kind"),
+                               "linked_to": (a.get("linked_to") or {}).get("case"),
+                               "priority": r.get("priority")}
         rows.append(row)
     types = sorted({t["incident"] for r in rows for t in r["truth"]})
     return {"net": name, "cases": rows, "types": [{"id": t, "name": tax.get(t, ("?",))[0]} for t in types],

@@ -105,11 +105,19 @@ function scoresBlock(el, C) {
   if (!modes.length) { el.innerHTML = '<p class="muted">No saved evaluation run for this network.</p>'; return; }
   el.innerHTML = `<div class="wrap"><table><thead><tr><th>mode</th><th class="num">fault top-1</th><th class="num">fault top-3</th>
     <th class="num">detected</th><th class="num">benign top-1</th><th class="num">grouping F1</th><th class="num">false alarms</th>
-    <th class="num">dup.</th><th class="num">tokens / case</th></tr></thead><tbody>
+    <th class="num">dup.</th><th class="num">top-1 or pair</th><th class="num">truth shown</th><th class="num">tokens / case</th></tr></thead><tbody>
     ${modes.map((m) => { const s = C.scores[m]; return `<tr title="${MODE_NOTE[m]} · run ${esc(C.runs[m])}"><td><b>${m}</b></td>
       <td class="num">${pct(s.fault_top1)}</td><td class="num">${pct(s.fault_top3)}</td><td class="num">${s.detected_faults}/${s.n_fault_truth}</td>
       <td class="num">${pct(s.benign_top1)}</td><td class="num">${s.grouping.f1}</td><td class="num">${s.false_alarm_called_fault}/${s.false_alarm_cases}</td>
-      <td class="num">${s.duplicate_cases ?? '–'}</td><td class="num">${(s.tokens_per_case || 0).toLocaleString()}</td></tr>`; }).join('')}</tbody></table></div>
+      <td class="num">${s.duplicate_cases ?? '–'}</td><td class="num">${pct(s.fault_top1_or_pair)}</td>
+      <td class="num">${pct(s.fault_shown)}${s.shown_per_case != null ? ` <span class="muted small">(${s.shown_per_case}/case)</span>` : ''}</td>
+      <td class="num">${(s.tokens_per_case || 0).toLocaleString()}</td></tr>`; }).join('')}</tbody></table></div>
+    ${modes.some((m) => C.scores[m].calibration) ? `<h3>Confidence bands: how often a cause in each band is right</h3><div class="wrap"><table><thead><tr><th>mode</th>
+      ${BANDS.map((b) => `<th class="num">${bandChip(b)} <span class="muted small">${BAND_CLAIM[b]}</span></th>`).join('')}<th class="num">linked duplicates</th></tr></thead><tbody>
+      ${modes.filter((m) => C.scores[m].calibration).map((m) => { const s = C.scores[m]; const L = s.links || {}; return `<tr><td><b>${m}</b></td>
+        ${BANDS.map((b) => { const v = s.calibration[b] || {}; return `<td class="num">${v.of ? `${v.right}/${v.of} <span class="muted small">(${pct(v.rate)})</span>` : '–'}</td>`; }).join('')}
+        <td class="num">${L.linked != null ? `${L.right}/${L.linked} right · ${L.duplicates_linked}/${L.duplicates} found` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="muted small">Each listed cause of a case with truth counts once in its band; right = it is one of the case's truth incidents. The claim next to each band is what the band promises.</p>` : ''}
     <ul class="small muted">${modes.map((m) => `<li><b>${m}</b>: ${MODE_NOTE[m]}</li>`).join('')}</ul>
     <p class="muted small">Targets: fault top-3 ≥ 85 %, top-1 ≥ 65 %, grouping F1 ≥ 0.8.</p>`;
 }
@@ -146,12 +154,13 @@ function caseExplorer(C) {
       (r) => { location.hash = `#/case/${C.net}/${r.cid}`; });
     document.getElementById('caselist').innerHTML = `<table><thead><tr><th>case</th><th>onset</th><th>duration</th><th>sites</th><th>trigger</th><th>truth</th>
       ${modes.map((m) => `<th title="${MODE_NOTE[m]}">${m}</th>`).join('')}<th>${f.mode} top 3</th></tr></thead><tbody>
-      ${rows.map((c) => { const dur = (parseTs(c.t1) - parseTs(c.t0)) / 36e5; return `<tr class="click" data-cid="${c.cid}"><td><b>${c.cid}</b></td>
+      ${rows.map((c) => { const dur = (parseTs(c.t1) - parseTs(c.t0)) / 36e5; const mm = c.modes[f.mode] || {}; return `<tr class="click" data-cid="${c.cid}"><td><b>${c.cid}</b>
+        ${c.priority === 'low' ? `<span class="chip" title="${esc(c.priority_reason)}">low priority</span>` : ''}${mm.linked_to ? `<span class="chip" title="probably the same incident">↪ ${mm.linked_to}</span>` : ''}</td>
         <td>${c.t0.slice(5, 16)}</td><td class="num">${dur.toFixed(1)} h</td><td>${c.sites.slice(0, 4).join(' ')}${c.sites.length > 4 ? ' …' : ''}</td>
         <td class="small muted">${c.kinds.join(', ')}</td>
         <td>${c.truth.map((t) => `<span class="chip ${t.role}" title="${esc(t.name)}">${t.incident}</span>`).join('') || '<span class="muted small">none</span>'}</td>
         ${modes.map((m) => `<td>${c.modes[m] ? rankBadge(c.modes[m].rank, c.category) + (c.modes[m].live ? ' <span class="small muted">live</span>' : '') : ''}</td>`).join('')}
-        <td class="small">${((c.modes[f.mode] || {}).top || []).join(', ')}</td></tr>`; }).join('')}</tbody></table>`;
+        <td class="small">${(mm.top || []).join(', ')} ${mm.band ? bandChip(mm.band) : ''}</td></tr>`; }).join('')}</tbody></table>`;
     document.querySelectorAll('#caselist tr.click').forEach((tr) => { tr.onclick = () => { location.hash = `#/case/${C.net}/${tr.dataset.cid}`; }; });
   }
   draw();
@@ -174,7 +183,9 @@ async function casePage(n, cid, tab = 'answer') {
   state.caseMode = pick;
   app.innerHTML = `
     <p class="small"><a href="#/">← all cases</a> ${prev ? `· <a href="#/case/${n}/${prev.cid}/${tab}">‹ ${prev.cid}</a>` : ''} ${next ? `· <a href="#/case/${n}/${next.cid}/${tab}">${next.cid} ›</a>` : ''}</p>
-    <h1>Case ${cid} <span class="muted small">${n}</span></h1>
+    <h1>Case ${cid} <span class="muted small">${n}</span>
+      ${c.priority === 'low' ? `<span class="chip" title="${esc(c.priority_reason || '')}">low priority</span>` : ''}</h1>
+    ${c.priority === 'low' ? `<p class="small muted">Low priority: ${esc(c.priority_reason || '')}</p>` : ''}
     <div class="grid2">
       <div class="card"><dl class="kv">
         <dt>Window</dt><dd>${c.t0} → ${c.t1} (${((parseTs(c.t1) - parseTs(c.t0)) / 36e5).toFixed(1)} h)</dd>
@@ -225,6 +236,10 @@ async function casePage(n, cid, tab = 'answer') {
   if (modes.length) show(); else document.getElementById('tab').innerHTML = '<p class="muted">No result for this case yet: run a mode above.</p>';
 }
 
+const BANDS = ['high', 'medium', 'low', 'unlikely'];
+const BAND_CLAIM = {high: 'more than 9 in 10', medium: 'about 4 in 5', low: 'about 1 in 5', unlikely: 'under 1 in 20'};
+function bandChip(b) { return `<span class="chip band-${b}" title="${BAND_CLAIM[b] || ''} right in tests">${b}</span>`; }
+
 function grounded(ev, summary) {
   const nums = (String(ev).match(/-?\d+(?:\.\d+)?/g) || []).filter((x) => x.replace('-', '').length > 1);
   if (!nums.length) return true;
@@ -234,16 +249,33 @@ function grounded(ev, summary) {
 const TABS = {
   answer(el, D, m, prim) {
     const r = D.results[m], a = r.answer, truthIds = prim.map((t) => t.incident);
-    el.innerHTML = `<div class="grid2"><div class="card"><h2>Ranked roots · ${m}</h2>
-      ${a.ranked_roots.map((x, k) => `<div class="rroot"><div class="hd"><span class="rank ${truthIds.includes(x.incident) ? 'r1' : 'rn'}">${k + 1}</span>
-        ${roleChip(x.incident, D.names)} <b>${esc(D.names[x.incident]?.name || '')}</b>
+    const ranked = a.ranked_roots.length && a.ranked_roots[0].band !== undefined;
+    const shown = ranked ? a.ranked_roots.filter((x) => x.band !== 'unlikely') : a.ranked_roots;
+    const rest = ranked ? a.ranked_roots.filter((x) => x.band === 'unlikely') : [];
+    const cause = (x, k) => `<div class="rroot"><div class="hd"><span class="rank ${truthIds.includes(x.incident) ? 'r1' : 'rn'}">${k + 1}</span>
+        ${roleChip(x.incident, D.names)} <b>${esc(D.names[x.incident]?.name || '')}</b> ${x.band ? bandChip(x.band) : ''}
         ${x.object ? `<span class="muted small">on ${esc(x.object)}</span>` : ''} ${x.padded ? '<span class="chip">padded from shortlist</span>' : ''}
         ${truthIds.includes(x.incident) ? '<span class="ok small">✓ matches truth</span>' : ''}</div>
-        ${x.confidence != null ? `<div class="small muted">confidence <span class="conf" style="width:${Math.round(80 * x.confidence)}px"></span> ${x.confidence}</div>` : ''}
+        ${x.band_reason ? `<div class="small muted">band: ${esc(x.band_reason)}${x.confidence != null ? ` · model's own confidence ${x.confidence}` : ''}</div>`
+          : x.confidence != null ? `<div class="small muted">confidence <span class="conf" style="width:${Math.round(80 * x.confidence)}px"></span> ${x.confidence}</div>` : ''}
         ${x.probable_cause ? `<div class="small">probable cause: ${esc(x.probable_cause)}</div>` : ''}
-        ${(x.evidence || []).length ? `<ul class="ev">${x.evidence.map((e) => `<li class="${grounded(e, r.summary || '') ? '' : 'ungrounded'}">${esc(e)}</li>`).join('')}</ul>` : ''}
-      </div>`).join('')}
-      <p class="small muted">Evidence in red quotes numbers that are not in the anomaly summary.</p></div>
+        ${(x.evidence || []).length ? `<div class="small mt"><b>Why</b></div><ul class="ev">${x.evidence.map((e) => `<li class="${grounded(e, r.summary || '') ? '' : 'ungrounded'}">${esc(e)}</li>`).join('')}</ul>` : ''}
+        ${(x.against || []).filter((e) => String(e).trim()).length ? `<div class="small"><b>Against</b></div><ul class="ev">${x.against.filter((e) => String(e).trim()).map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+        ${x.uncertain ? `<div class="small"><b>Not certain:</b> ${esc(x.uncertain)}</div>` : ''}
+        ${x.next_check ? `<div class="small"><b>Next check:</b> ${esc(x.next_check)}</div>` : ''}
+        ${x.data_fit ? `<details class="small"><summary>Card signature on the data: ${x.data_fit.fits.length} fit, ${x.data_fit.conflicts.length} conflict, ${x.data_fit.no_data.length} no data</summary>
+          ${x.data_fit.fits.map((t) => `<div class="ok">✓ ${esc(t)}</div>`).join('')}${x.data_fit.conflicts.map((t) => `<div class="bad">✗ ${esc(t)}</div>`).join('')}
+          ${x.data_fit.no_data.length ? `<div class="muted">no data: ${esc(x.data_fit.no_data.join(', '))}</div>` : ''}</details>` : ''}
+        ${(x.links || []).length ? `<div class="small">${x.links.map((l) => `${esc(l.relation)} ${roleChip(l.incident, D.names)}${l.tell_apart ? ` <span class="muted">· tell apart: ${esc(l.tell_apart)}</span>` : ''}`).join('<br>')}</div>` : ''}
+      </div>`;
+    const as = a.assessment;
+    el.innerHTML = `${as || a.linked_to ? `<div class="card assess ${as ? 'k-' + as.kind.replace(' ', '-') : ''}">
+        ${as ? `<b>${esc(as.kind)}</b> · ${esc(as.text)}` : ''}
+        ${a.linked_to ? `<div class="small mt">↪ Probably the same incident as <a href="#/case/${D.net}/${a.linked_to.case}">${a.linked_to.case}</a>: ${esc(a.linked_to.reason)}</div>` : ''}</div>` : ''}
+      <div class="grid2"><div class="card"><h2>${ranked ? 'Probable causes' : 'Ranked roots'} · ${m}</h2>
+      ${shown.map(cause).join('')}
+      ${rest.length ? `<details class="mt"><summary class="small">Also considered, unlikely (${rest.length})</summary>${rest.map((x) => cause(x, a.ranked_roots.indexOf(x))).join('')}</details>` : ''}
+      <p class="small muted">Evidence in red quotes numbers that are not in the anomaly summary.${ranked ? ' Bands are set in code from rank, the model\'s lead and the signature match (harness/explain.py), not by the model.' : ''}</p></div>
       <div><div class="card"><h2>Model summary</h2><p>${esc(a.summary || '')}</p>
         <dl class="kv small"><dt>LLM calls</dt><dd>${r.usage?.calls ?? 0}</dd><dt>tokens</dt><dd>${((r.usage?.prompt_tokens || 0) + (r.usage?.completion_tokens || 0)).toLocaleString()}</dd>
         <dt>seconds</dt><dd>${r.seconds}</dd><dt>gate attempts</dt><dd>${a.attempts ?? '–'}</dd></dl></div>
@@ -370,14 +402,15 @@ const TABS = {
 
   grouping(el, D, m) {
     const a = D.results[m].answer;
-    const want = D.truth.flatMap((t) => (t.members || []).map((x) => ({incident: x.incident, obj: x.object_id, role: x.role, of: t.incident})));
+    const want = D.truth.flatMap((t) => (t.members || []).map((x) => ({incident: x.incident, obj: x.object_id, role: x.role + (x.severity ? ` (${x.severity}, ${x.level_db} dB)` : ''), of: t.incident})));
     const got = a.grouped_symptoms || [];
     const hit = (i, w) => want.find((x) => x.incident === i && (x.obj === w || siteOf(x.obj) === w || x.obj === siteOf(w)));
     const hitG = (x) => got.find((g) => g.incident === x.incident && (g.where === x.obj || g.where === siteOf(x.obj) || siteOf(g.where) === x.obj));
     const tp = got.filter((g) => hit(g.incident, g.where)).length;
     el.innerHTML = `<div class="grid2"><div class="card"><h2>Proposed groups · ${m}</h2>
-      ${got.length ? `<table><thead><tr><th>incident</th><th>where</th><th class="num">score</th><th>role</th><th>vs truth</th></tr></thead><tbody>${got.map((g) =>
+      ${got.length ? `<table><thead><tr><th>incident</th><th>where</th><th class="num">score</th><th>role</th><th>hit</th><th>vs truth</th></tr></thead><tbody>${got.map((g) =>
         `<tr><td>${roleChip(g.incident, D.names)}</td><td>${esc(g.where)}</td><td class="num">${g.signature_score ?? ''}</td><td>${esc(g.role || '')}</td>
+        <td class="small" title="${esc(g.reading || '')}">${g.severity ? esc(g.severity) : ''}</td>
         <td>${hit(g.incident, g.where) ? '<span class="ok">✓ true member</span>' : '<span class="bad">not in truth</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">none</p>'}
       <p class="small muted">${tp} of ${got.length} proposals are true members; ${want.filter(hitG).length} of ${want.length} true members found.</p></div>
       <div class="card"><h2>True cascade members</h2>${want.length ? `<table><thead><tr><th>incident</th><th>object</th><th>role</th><th>of</th><th>found</th></tr></thead><tbody>${want.map((x) =>

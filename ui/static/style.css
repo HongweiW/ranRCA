@@ -139,3 +139,13 @@ details.msg .role { font-size: 11px; text-transform: uppercase; letter-spacing: 
 .m1 { background: var(--ok-bg); } .m0 { background: var(--bad-bg); }
 .spin::after { content: " ⏳"; }
 .side > div, .grid2 > *, .grid3 > * { min-width: 0; }
+
+.chip.band-high { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.chip.band-medium { background: var(--warn-bg); color: var(--warn); }
+.chip.band-low { background: var(--soft); color: var(--fg); }
+.chip.band-unlikely { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.assess { border-left: 4px solid var(--line); }
+.assess.k-clear { border-left-color: var(--ok); }
+.assess.k-linked-pair { border-left-color: var(--warn); }
+.assess.k-open { border-left-color: var(--bad); }
+.assess.k-benign { border-left-color: var(--ok); }

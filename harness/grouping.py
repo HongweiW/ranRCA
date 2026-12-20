@@ -42,7 +42,10 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
     best = {c: score_cell(rc, view, c)["score"] for c in cells}
     root_cell = max(best, key=best.get) if best else None
     root_site = s.cell_site.get(root_cell)
-    seen.add(root_cell)
+    if rc.meta.get("scope") in VICTIM_SCOPES:
+        # a cell-level root sits on its best cell: that cell is the root, not a symptom. A site-level root (GPS loss,
+        # DU fault) has no cell of its own, so an outage on its best cell is a consequence (net2 C021, C052)
+        seen.add(root_cell)
     if rc.meta.get("scope") in VICTIM_SCOPES and root_cell:
         # co-victims may be too mildly hit for the detector: look at the root cell's site and first-tier neighbours
         # too. A co-victim needs the card's lead (first) signature item to agree and an overall positive score.

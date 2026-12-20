@@ -11,10 +11,13 @@ Everything here runs in code after the deciding LLM call:
   0.7-0.9 were right 9 times in 76. The band is therefore set by plain rules over signals that track correctness,
   set on net1 (docs/findings.md has the table) and checked on net2 and the robustness variants:
     high      rank 1, model confidence >= 0.9, at least 0.2 above rank 2, and the incident is one of the two best
-              signature matches. About 9 in 10 were right.
-    medium    any other rank 1. About 2 in 3.
-    low       rank 2 that is one of the two best signature matches or that the model rates >= 0.9. About 1 in 4.
-    unlikely  everything else (rank 2 without that support, rank 3 and below). Fewer than 1 in 20.
+              signature matches. Right 16/17 on net1 when the rules were set; 24/24 on net2 and 19/20 on net1 in the
+              ranked runs of 2026-12-20: "more than 9 in 10".
+    medium    any other rank 1. 15/17 net1, then 28/33 net2 and 12/14 net1: "about 4 in 5".
+    low       rank 2 that is one of the two best signature matches or that the model rates >= 0.9. 2/21 net1, then
+              6/27 net2 and 2/22 net1: "about 1 in 5" (fewer on net1, where rank 1 is nearly always right).
+    unlikely  everything else (rank 2 without that support, rank 3 and below). 0/47 net1, then 4/96 net2 and 1/51
+              net1: "under 1 in 20".
   A padded cause (the model gave too few, the shortlist filled in) is "unlikely"; a padded rank 1 is "low".
 - Data fit. The cause's card signature, read on the case (shortlist.score_card): which expected items are seen, which
   are contradicted, which have no data in this network. This is grounded by construction (tool values, not the
@@ -28,7 +31,7 @@ from .shortlist import score_card
 
 BANDS = ("high", "medium", "low", "unlikely")
 SHOWN = ("high", "medium", "low")         # bands listed as probable causes; "unlikely" is "also considered"
-BAND_TEXT = {"high": "about 9 in 10", "medium": "about 2 in 3", "low": "about 1 in 4", "unlikely": "under 1 in 20"}
+BAND_TEXT = {"high": "more than 9 in 10", "medium": "about 4 in 5", "low": "about 1 in 5", "unlikely": "under 1 in 20"}
 
 
 def _conf(r):
@@ -134,15 +137,17 @@ def explain(ans, view, sig_order):
             if rel:
                 r["links"].append({"incident": o["incident"], "relation": rel,
                                    "tell_apart": tell_apart(r["incident"], o["incident"])})
-    ans["assessment"] = assess(roots)
+    ans["assessment"] = assess(roots, ans.get("grouped_symptoms") or [])
     return ans
 
 
-def assess(roots):
-    """One line for the whole case. Order: benign, clear (rank 1 high), linked pair, open.
+def assess(roots, groups=()):
+    """One line for the whole case. Order: benign, clear (rank 1 high), linked pair, cause with consequence, open.
     A linked pair is two shown causes that can both be a root (card role root) and that the cascade map joins: the
     data fits both, and which one started it is the open question (CMP-008 starving the DU vs RNX-018 DU overload).
-    A cause next to its own symptom (PWR-001 with PWR-003 battery discharge) is not a pair: the symptom belongs to it."""
+    Not a pair: a cause next to its own symptom card (PWR-001 with PWR-003 battery discharge), and a first cause whose
+    downstream second cause the grouping tool already found as its consequence on the case (net2 C021: GPS loss at
+    13:30, the sector outage it caused at 13:31). Then the order is settled and the line says so."""
     shown = [r for r in roots if r.get("band") in SHOWN]
     if not shown:
         return {"kind": "open", "text": "No cause is supported well enough; the list is what was considered."}
@@ -157,6 +162,12 @@ def assess(roots):
     if pair:
         rel = next(l for l in top["links"] if l["incident"] == pair["incident"])
         first, second = (top, pair) if rel["relation"] == "can cause" else (pair, top)
+        grouped = [g for g in groups if g.get("incident") == second["incident"]]
+        if first is top and grouped:
+            where = ", ".join(sorted({str(g.get("where")) for g in grouped})[:3])
+            return {"kind": "cause with consequence",
+                    "text": f"{top['incident']} {top['name']} is first ({top['band']}); {second['incident']} "
+                            f"{second['name']} on {where} is its consequence (grouped under it)."}
         txt = (f"Linked pair: {first['incident']} {first['name']} can cause {second['incident']} {second['name']}; both "
                f"fit the data, and the data does not clearly show which came first.")
         if rel["tell_apart"]:
