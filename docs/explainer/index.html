@@ -99,8 +99,8 @@ footer{padding:26px 0 40px;color:var(--mute);font-size:14px}
   <h2>Does it get it right?</h2>
   <p class="lead" style="margin-top:0">We built a pretend network where we hid 58 faults of 21 kinds, so we know every right answer. Then we let ranRCA find them.</p>
   <div class="big">
-    <div><b>79 %</b><span>right on the first guess (goal: 65 %)</span></div>
-    <div><b>91 %</b><span>right answer in its top three (goal: 85 %)</span></div>
+    <div><b>83 %</b><span>right on the first guess (goal: 65 %)</span></div>
+    <div><b>93 %</b><span>right answer in its top three (goal: 85 %)</span></div>
     <div><b>57 of 58</b><span>faults noticed at all</span></div>
     <div><b>0</b><span>false alarms on a network with no faults</span></div>
   </div>
@@ -111,17 +111,22 @@ footer{padding:26px 0 40px;color:var(--mute);font-size:14px}
       <p class="note">First-guess score on the 5-fault test network. The same AI, without the book of faults, does worse than plain matching with no AI at all.</p>
     </div>
     <div>
+      <h3 style="font:600 24px Spectral,Georgia,serif;margin:0 0 12px">Is the grade honest?</h3>
+      <div class="bars" id="cal"></div>
+      <p class="note">How often a cause with that grade was right, on the 21-fault network (24, 33, 27 and 96 causes).</p>
+    </div>
+    <div>
       <h3 style="font:600 24px Spectral,Georgia,serif;margin:0 0 12px">What is still hard</h3>
       <ul class="hard">
-        <li><b>Two faults at once.</b> It names one root per case, so the second one gets lost.</li>
-        <li><b>Finding every knock-on effect.</b> It finds about 6 in 10 of them on the big network (goal: 8 in 10).</li>
-        <li><b>No alarms.</b> With every alarm switched off, first-guess drops from 79 % to 60 %.</li>
+        <li><b>Two faults at once.</b> The second one is often in the list, but graded low.</li>
+        <li><b>Finding every knock-on effect.</b> It finds about 3 in 4 of them on the big network (goal: 8 in 10).</li>
+        <li><b>No alarms.</b> With every alarm switched off, first-guess drops from 83 % to 51 %, and the right cause is still in the top three 70 % of the time.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<footer class="w">ranRCA runs a local 30-billion-parameter model on one GPU. The case above is C010 on the 21-fault test network; numbers are from the project's evaluation runs on 19 Dec 2026.</footer>
+<footer class="w">ranRCA runs a local 30-billion-parameter model on one GPU. The case above is C010 on the 21-fault test network; numbers are from the project's evaluation runs on 20 Dec 2026.</footer>
 
 <script>
 {
@@ -164,24 +169,41 @@ const STEPS = [
     real: 'Top suspects: GPS / sync loss 1.96 · sector outage 1.73 · software pod failure 1.00.',
     pic: () => `${card(110, 40, 580, 'GPS / sync loss', 1.96, true)}${card(110, 124, 580, 'Sector outage', 1.73)}${card(110, 208, 580, 'Pod failure', 1.0)}
       <text x="400" y="320" text-anchor="middle" font-size="20" fill="${C.mute}">score = how many signs on the card match the chart</text>`},
-  {head: 'The AI picks the cause', text: 'Now the AI reads the chart and the cards of the suspects, and ranks three causes. It must quote evidence from the chart for each.',
-    real: 'First: GPS / sync loss on S24, 96 % sure. Evidence: “GNSS_SIGNAL_LOST raised 04:00”, “sync.time_error_ns 2,314 vs 15.64”.',
+  {head: 'The AI lists the likely causes', text: 'Now the AI reads the chart and the cards of the suspects, and lists three causes, most likely first. For each it must quote evidence from the chart, say what does not fit, what it is not sure about, and what to check next.',
+    real: '1. GPS / sync loss (evidence: “GNSS_SIGNAL_LOST raised 04:00”, “sync.time_error_ns 2,314 vs 15.64”; not sure: could also be GNSS jamming; next: check the GPS antenna and cable). 2. mains power failure. 3. PTP timing fault.',
     pic: () => `<g transform="translate(80 70)"><rect width="200" height="200" rx="30" fill="${C.blue}"/><g fill="#fff"><circle cx="70" cy="90" r="16"/><circle cx="130" cy="90" r="16"/></g>
       <path d="M60 145 Q100 172 140 145" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>${[30, 70, 110, 150].map((y) => `<path d="M0 ${y + 10} h-22 M200 ${y + 10} h22" stroke="${C.blue}" stroke-width="7"/>`).join('')}</g>
       <g transform="translate(340 60)"><path d="M0 30 Q0 0 30 0 H380 Q410 0 410 30 V170 Q410 200 380 200 H60 L20 236 L30 200 Q0 200 0 170 Z" fill="${C.card}" stroke="${C.ink}" stroke-width="4"/>
       <text x="30" y="58" font-size="24" font-weight="600" fill="${C.ink}">1. GPS / sync loss</text>
-      <rect x="30" y="76" width="${0.96 * 300}" height="16" rx="8" fill="${C.blue}"/><text x="${30 + 0.96 * 300 + 10}" y="91" font-size="18" fill="${C.mute}">96 %</text>
-      <text x="30" y="132" font-size="20" fill="${C.mute}">2. PTP timing fault</text><text x="30" y="168" font-size="20" fill="${C.mute}">3. sector outage</text></g>`},
+      <text x="30" y="92" font-size="17" fill="${C.mute}">not sure: could be jamming</text>
+      <text x="30" y="138" font-size="20" fill="${C.mute}">2. mains power failure</text><text x="30" y="174" font-size="20" fill="${C.mute}">3. PTP timing fault</text></g>`},
   {head: 'A strict checker reads it', text: 'Before the answer is accepted, code checks it: are the causes real fault names, and is every quoted number really in the chart? If not, the AI must try again.',
     real: 'All checks passed on the first try. When one fails, the AI gets the reasons and up to two more tries.',
     pic: () => `<g transform="translate(150 40)"><rect width="500" height="280" rx="18" fill="${C.card}" stroke="${C.ink}" stroke-width="4"/>
       <g transform="translate(46 64)">${tick(0, 0, 'three causes given')}${tick(0, 70, '“GPS / sync loss” is a real fault')}${tick(0, 140, '“2,314” is in the chart')}</g>
       <text x="250" y="258" text-anchor="middle" font-size="18" fill="${C.mute}">no invented evidence gets through</text></g>`},
+  {head: 'How sure is it?', text: 'The AI always sounds very sure, so its own number is not trusted. Code gives each cause a grade from simple rules: first place, a clear lead over second place, and a top match in the book. The grade comes with a promise that was measured on the test networks.',
+    real: 'GPS / sync loss: medium, because its lead over second place was small (0.96 vs 0.78). The other two: unlikely. Medium causes were right 28 times out of 33.',
+    pic: () => `${[['high', 'more than 9 in 10', C.ok, 0.97], ['medium', 'about 4 in 5', C.blue, 0.85], ['low', 'about 1 in 5', C.mute, 0.22], ['unlikely', 'under 1 in 20', C.line, 0.04]].map(([b, t, col, v], i) => `<g transform="translate(70 ${46 + i * 72})">
+      <text x="0" y="26" font-size="24" font-weight="600" fill="${C.ink}">${b}</text>
+      <rect x="150" y="6" width="420" height="28" rx="14" fill="${C.soft}"/><rect x="150" y="6" width="${420 * v}" height="28" rx="14" fill="${col}"/>
+      <text x="590" y="28" font-size="18" fill="${C.mute}">${t}</text>
+      ${i === 1 ? `<text x="150" y="58" font-size="16" font-weight="600" fill="${C.blue}">← GPS / sync loss</text>` : ''}</g>`).join('')}`},
+  {head: 'When two causes fit', text: 'Sometimes the data fits two causes, and one can cause the other. Then ranRCA does not pretend to know which came first. It keeps both at the top, says so, and names the check from the book that tells them apart.',
+    real: 'Case C026: a busy server can starve the radio software, and an overloaded radio software looks the same. Both kept; the check: is another workload pressing on the server, or is it the radio traffic itself?',
+    pic: () => `<g transform="translate(60 70)"><rect width="270" height="110" rx="16" fill="${C.card}" stroke="${C.blue}" stroke-width="4"/>
+      <text x="135" y="48" text-anchor="middle" font-size="22" font-weight="600" fill="${C.ink}">busy server</text><text x="135" y="82" text-anchor="middle" font-size="17" fill="${C.mute}">low</text></g>
+      <g transform="translate(470 70)"><rect width="270" height="110" rx="16" fill="${C.card}" stroke="${C.blue}" stroke-width="4"/>
+      <text x="135" y="48" text-anchor="middle" font-size="22" font-weight="600" fill="${C.ink}">radio software</text><text x="135" y="82" text-anchor="middle" font-size="17" fill="${C.mute}">overloaded · medium</text></g>
+      <path d="M340 125 H455" stroke="${C.ink}" stroke-width="4"/><path d="M445 113 l14 12 l-14 12" stroke="${C.ink}" stroke-width="4" fill="none"/>
+      <text x="400" y="108" text-anchor="middle" font-size="17" fill="${C.mute}">can cause</text>
+      <text x="400" y="250" text-anchor="middle" font-size="22" font-weight="600" fill="${C.hot}">which came first? the data cannot say</text>
+      <text x="400" y="290" text-anchor="middle" font-size="18" fill="${C.blue}">check: other workloads on the server?</text>`},
   {head: 'Line up the dominoes', text: 'One fault knocks over others. A grouping tool uses the book’s cause-and-effect map to tie the knock-on problems to the first one, so you fix one thing, not four.',
     real: 'GPS loss → the site’s clock drifts → its cells switch off (sector outages).',
     pic: () => `${domino(200, 300, 0, 'GPS loss', C.hot)}${domino(340, 300, 16, 'cell 1 off', C.blue)}${domino(480, 300, 30, 'cell 2 off', C.blue)}${domino(620, 300, 46, 'cell 3 off', C.blue)}
       <path d="M90 302 H760" stroke="${C.line}" stroke-width="4"/><text x="200" y="44" text-anchor="middle" font-size="20" font-weight="600" fill="${C.hot}">root</text><text x="560" y="44" text-anchor="middle" font-size="20" font-weight="600" fill="${C.blue}">knock-on</text>`},
-  {head: 'The answer, with what to do', text: 'The operator gets the cause, the proof, the knock-on problems and the playbook steps for that fault. In this case it was right: the hidden truth was a GPS loss at S24.',
+  {head: 'The answer, with what to do', text: 'The operator gets the likely causes with their grades, the proof, what is still uncertain, the knock-on problems and the playbook steps. If the same fault shows up again a day later, the new case is linked to this one instead of looking like a new problem. In this case it was right: the hidden truth was a GPS loss at S24.',
     real: 'Truth for C010: GPS / sync loss on S24, 04:00 to 10:30, three sector outages.',
     pic: () => `<g transform="translate(190 30)"><rect width="420" height="300" rx="18" fill="${C.card}" stroke="${C.ok}" stroke-width="5"/>
       <circle cx="210" cy="86" r="46" fill="${C.ok}"/><path d="M186 86 l16 18 l30 -36" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
@@ -190,7 +212,7 @@ const STEPS = [
       <text x="210" y="256" text-anchor="middle" font-size="19" fill="${C.blue}" font-weight="600">check the GPS antenna and cable</text></g>`},
 ];
 const MACH = [['Detector', 'notices where and when', 'code'], ['Chart', 'numbers vs normal', 'code'], ['Book', '92 fault cards', 'knowledge'],
-  ['Suspects', 'best matching cards', 'code'], ['Pick', 'rank 3 causes + proof', 'AI'], ['Checker', 'is the proof real?', 'code'], ['Dominoes', 'tie knock-on effects', 'code']];
+  ['Suspects', 'best matching cards', 'code'], ['Pick', 'likely causes + proof + doubts', 'AI'], ['Checker', 'is the proof real?', 'code'], ['Dominoes', 'tie knock-on effects', 'code'], ['Grade', 'how sure, linked pairs, repeats', 'code']];
 const ABL = [['matching only, no AI', 61], ['AI alone, no book', 39], ['AI + book', 100], ['AI + book + checks', 94]];
 
 let k = 0;
@@ -214,6 +236,7 @@ $('next').onclick = () => show(k === STEPS.length - 1 ? 0 : k + 1);
 $('dots').onclick = (e) => { if (e.target.dataset.i) show(+e.target.dataset.i); };
 document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(k + 1); if (e.key === 'ArrowLeft') show(k - 1); });
 $('strip').innerHTML = MACH.map(([b, s, who], i) => `<div><em>${i + 1} · ${who}</em><b>${b}</b><span>${s}</span></div>`).join('');
+$('cal').innerHTML = [['high', 100], ['medium', 85], ['low', 22], ['unlikely', 4]].map(([l, v]) => `<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><span class="v">${v} %</span></div>`).join('');
 $('abl').innerHTML = ABL.map(([l, v], i) => `<div class="bar${i === 1 ? ' hi' : ''}"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><span class="v">${v} %</span></div>`).join('');
 show(0);
 }

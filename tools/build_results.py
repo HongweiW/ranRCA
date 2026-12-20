@@ -75,7 +75,7 @@ def ranked_section():
         band = lambda b: (f"{cal[b]['right']}/{cal[b]['of']}" + (f" ({pct(cal[b]['rate'])})" if cal[b]["rate"] is not None else "")) if b in cal else "–"   # noqa: E731
         lk = sc.get("links") or {}
         L.append(f"| {net} | {pct(sc['fault_top1'])} | {pct(sc.get('fault_top1_or_pair'))} | {pct(sc['fault_top3'])} | "
-                 f"{pct(sc.get('fault_shown'))} | {sc.get('shown_per_case', '–')} | {band('high')} | {band('medium')} | "
+                 f"{pct(sc.get('fault_shown'))} | {sc.get('shown_per_case') or '–'} | {band('high')} | {band('medium')} | "
                  f"{band('low')} | {band('unlikely')} | {sc['grouping']['f1']} | {lk.get('right', '–')} / {lk.get('linked', '–')} | "
                  f"{lk.get('duplicates_linked', '–')} / {lk.get('duplicates', '–')} | "
                  f"{sc.get('false_alarm_called_fault_normal_priority', sc['false_alarm_called_fault'])}/{sc['false_alarm_cases']} | "

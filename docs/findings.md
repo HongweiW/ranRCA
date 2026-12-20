@@ -193,9 +193,16 @@ Results of the ranked runs (eval/results/*-ranked*.json, docs/results.md):
 | network | top-1 | top-1 or pair | top-3 | truth shown | causes shown per case | grouping F1 |
 |---|---|---|---|---|---|---|
 | net1 | 1.00 | 1.00 | 1.00 | 1.00 | 1.44 | 0.78 |
-| net2 | 0.825 | 0.825 | 0.93 | 0.895 | | 0.76 |
+| net2 | 0.825 | 0.825 | 0.93 | 0.895 | 1.44 | 0.76 |
 | net3 quiet | benign 1.00 | | | | | 0.96 |
-%%LOSSY%%
+| net2 lossy | 0.74 | 0.74 | 0.83 | 0.80 | 1.43 | 0.78 |
+| net2 no alarms | 0.51 | 0.53 | 0.70 | 0.60 | 1.32 | 0.79 |
+
+Against the last single-root runs: lossy evidence went from 65/80 % to 74/83 % (top-1/top-3); no alarms went from
+60/70 % to 51/70 %, so top-3 held and top-1 fell by about 4 of 47 cases. That is one run each, so part of it is run-to-
+run spread, but the no-alarm drop is a real weakness: without FM the model ranks a look-alike first more often.
+The bands also claim less without alarms: on net2-noalarm medium was right 15 of 26 times (58 %, against "about 4 in
+5"); high stayed at 15/17. The band rules were set on full evidence and are not adjusted for missing FM yet.
 
 net2's top-1 is 0.825 against 0.79 in the last single-root run; the gain is from the answer format and the
 explain-after-grouping fix, not from new knowledge. Misses at top-1 include TRN-001 (two cases), RNX-008 (two),
@@ -216,7 +223,9 @@ Fixes made while building it:
   net2: 9 links, 9 right, 6 of the 7 duplicate cases found; net1: 2 of 2 right, 1 of 2 duplicates found.
 - **Low priority** (harness/detect.py): a one-cell case with KPI deviations only, lasting under 4 h, opens at low
   priority (under 2 h it is still dropped). It catches net1's two remaining false alarms and one on net2 no-alarm;
-  no case that has truth gets low priority. False alarms at normal priority: 0 on every network.
+  no case that has truth gets low priority. False alarms called a fault at normal priority: 0 on net1, net2 and net3;
+one each on net2-lossy (C061, PM rows dropped by the lossy variant on two cells for 1.5 h, called RAN-003 at
+medium) and net2-noalarm (C017, a 9 h UL BLER rise on one n28 cell with no truth, called RAN-003 at high).
 - **Ducting light co-victims**: the generator's truth now lists cells hit by 4-10 dB as co-victims with severity
   "light" (RNG draws unchanged, so every data file is identical; only truth changed). The grouping tool marks a
   co-victim light when the card's `severity_item` (RNX-002: VS.UL.IoTGP, strong above a 10 dB rise) is below the bar.
