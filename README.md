@@ -25,6 +25,9 @@ what is not certain, group cascading incidents under their cause, and link dupli
 | `tools/` | Knowledge lint, cascade map, SOP export, review builder, robustness variants (`perturb.py`), results builder |
 | `tests/` | Unit tests (`.venv/bin/python -m pytest`) |
 
+Each folder has its own `README.md` that says what every file in it does and what it is for in ranRCA. The card
+folders are covered by `knowledge/cards/README.md`, because the loaders read every `.md` file inside them as a card.
+
 ## Quick start
 
 ```bash
