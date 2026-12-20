@@ -30,7 +30,9 @@ sys.path.insert(0, str(ROOT))
 from harness import detect  # noqa: E402
 from harness.agent import NUM_RE, Agent  # noqa: E402
 from harness.cards import taxonomy  # noqa: E402
+from harness.explain import BANDS, SHOWN  # noqa: E402
 from harness.features import Baselines  # noqa: E402
+from harness.linking import link_cases  # noqa: E402
 from harness.store import NetStore  # noqa: E402
 
 BENIGN_OK = {"RNX-025", "RNX-029", "RNX-030", "SVC-004", "RNX-032"}  # acceptable answers for a false-alarm case
@@ -112,6 +114,7 @@ def run_mode(store, base, cases, by_case, mode, jobs, think):
 
     with ThreadPoolExecutor(jobs if mode != "rules" else 1) as ex:
         res = list(ex.map(one, todo))
+    link_cases(store, cases, res)
     return res
 
 
@@ -138,6 +141,35 @@ def evidence_quality(results):
             "grounded_share": round(n_ok / n_ev, 3) if n_ev else None}
 
 
+def score_links(store, cases, truth, prim, results):
+    """Linked cases (harness/linking.py) against the truth. Each truth instance overlaps a set of cases (its sites, its
+    time window plus 6 h). A link B -> A is right when A and B overlap the same instance. A duplicate is a case that is
+    primary for no instance but overlaps an instance whose primary case started earlier; it is found when linked."""
+    over = {}
+    for t in truth:
+        st, en = pd.Timestamp(t["start"]), pd.Timestamp(t["end"]) + pd.Timedelta("6h")
+        ts = truth_sites(store, t)
+        over[t["iid"]] = {c.cid for c in cases if c.t0 <= en and c.t1 >= st and ts & set(c.sites)}
+    primary = set(prim.values())
+    cmap = {c.cid: c for c in cases}
+    dups = set()
+    for iid, cs in over.items():
+        p = prim.get(iid)
+        if p:
+            dups |= {c for c in cs if c not in primary and cmap[c].t0 > cmap[p].t0}
+    right = wrong = 0
+    found = set()
+    for r in results:
+        lk = (r.get("answer") or {}).get("linked_to")
+        if not lk:
+            continue
+        ok = any(r["case"] in cs and lk["case"] in cs for cs in over.values())
+        right, wrong = right + ok, wrong + (not ok)
+        if ok and r["case"] in dups:
+            found.add(r["case"])
+    return {"linked": right + wrong, "right": right, "wrong": wrong, "duplicates": len(dups), "duplicates_linked": len(found)}
+
+
 def score(store, cases, truth, prim, by_case, results):
     by = {r["case"]: r for r in results}
     rows = []
@@ -146,8 +178,15 @@ def score(store, cases, truth, prim, by_case, results):
         if t["incident"] == "RNX-030" and not cid:
             continue
         r = by.get(cid) if cid else None
-        roots = [x["incident"] for x in (r["answer"]["ranked_roots"] if r else [])]
-        rows.append({"iid": t["iid"], "incident": t["incident"], "role": t["role"], "case": cid,
+        rr = r["answer"]["ranked_roots"] if r else []
+        roots = [x["incident"] for x in rr]
+        shown = [x["incident"] for x in rr if x.get("band", "medium") in SHOWN]
+        pair = ((r or {}).get("answer", {}).get("assessment") or {}).get("pair") or []
+        rows.append({"shown": t["incident"] in shown, "n_shown": len(shown),
+                     "top1_or_pair": roots[:1] == [t["incident"]] or t["incident"] in pair,
+                     "band": next((x.get("band") for x in rr if x["incident"] == t["incident"]), None),
+                     "assessment": ((r or {}).get("answer", {}).get("assessment") or {}).get("kind"),
+                     "iid": t["iid"], "incident": t["incident"], "role": t["role"], "case": cid,
                      "detected": cid is not None, "top1": roots[:1] == [t["incident"]],
                      "top3": t["incident"] in roots[:3], "roots": roots[:3],
                      "shared_case": cid is not None and len(by_case.get(cid, [])) > 1,
@@ -168,8 +207,9 @@ def score(store, cases, truth, prim, by_case, results):
         c = cmap[cid]
         dup = next((t["iid"] for t in truth if t["incident"] == top and set(c.sites) & truth_sites(store, t)
                     and pd.Timestamp(t["start"]) <= c.t1 and c.t0 <= pd.Timestamp(t["end"]) + pd.Timedelta("6h")), None)
-        fa_rows.append({"case": cid, "top": top, "duplicate_of": dup,
+        fa_rows.append({"case": cid, "top": top, "duplicate_of": dup, "priority": c.priority,
                         "fault": (top not in NOT_FAULT if top else False) and not dup})
+    links = score_links(store, cases, truth, prim, results)
     tp = np_ = nt = 0
     for cid, trs in by_case.items():
         r = by.get(cid)
@@ -184,6 +224,18 @@ def score(store, cases, truth, prim, by_case, results):
         return round(sum(x[k] for x in xs) / len(xs), 3) if xs else None
 
     det = [x for x in faults if x["detected"]]
+    # calibration: every listed cause of a case with truth, by band: how often it is one of the case's truth incidents
+    cal = {b: [0, 0] for b in BANDS}
+    for cid, trs in by_case.items():
+        r = by.get(cid)
+        if not r:
+            continue
+        want = {x["incident"] for x in trs}
+        for x in r["answer"].get("ranked_roots") or []:
+            b = x.get("band")
+            if b in cal:
+                cal[b][0] += x["incident"] in want
+                cal[b][1] += 1
     use = [r for r in results if r.get("usage")]
     P = tp / np_ if np_ else None
     R = tp / nt if nt else None
@@ -192,18 +244,26 @@ def score(store, cases, truth, prim, by_case, results):
         "n_cases": len(cases), "n_fault_truth": len(faults), "detected_faults": len(det),
         "fault_top1": rate(det, "top1"), "fault_top3": rate(det, "top3"),
         "fault_top1_all": rate(faults, "top1"), "fault_top3_all": rate(faults, "top3"),
+        "fault_top1_or_pair": rate(det, "top1_or_pair"), "fault_shown": rate(det, "shown"),
+        "shown_per_case": round(sum(x["n_shown"] for x in det) / len(det), 2) if det else None,
+        "calibration": {b: {"right": v[0], "of": v[1], "rate": round(v[0] / v[1], 3) if v[1] else None}
+                        for b, v in cal.items()},
         "benign_top1": rate([x for x in others if x["detected"]], "top1"),
         "benign_top3": rate([x for x in others if x["detected"]], "top3"),
         "grouping": {"tp": tp, "predicted": np_, "truth": nt, "precision": P and round(P, 3),
                      "recall": R and round(R, 3), "f1": round(F, 3)},
         "false_alarm_cases": len(fa) - sum(1 for x in fa_rows if x["duplicate_of"]),
         "false_alarm_called_fault": sum(x["fault"] for x in fa_rows),
+        "false_alarm_called_fault_normal_priority": sum(x["fault"] for x in fa_rows if x["priority"] != "low"),
+        "low_priority_cases": sum(1 for c in cases if c.priority == "low"),
+        "low_priority_with_truth": sum(1 for c in cases if c.priority == "low" and c.cid in by_case),
         "duplicate_cases": sum(1 for x in fa_rows if x["duplicate_of"]),
         "tokens_per_case": round(sum(r["usage"].get("prompt_tokens", 0) + r["usage"].get("completion_tokens", 0)
                                      for r in use) / max(1, len(use))),
         "llm_calls_per_case": round(sum(r["usage"].get("calls", 0) for r in use) / max(1, len(use)), 1),
         "seconds_per_case": round(sum(r.get("seconds", 0) for r in results) / max(1, len(results)), 1),
         "errors": sum(1 for r in results if r.get("error")),
+        "links": links,
         "evidence": evidence_quality(results),
         "rows": rows, "false_alarms": fa_rows,
     }
@@ -286,6 +346,18 @@ def report(out):
                  f"{(s.get('evidence') or {}).get('grounded_share')} | {s['llm_calls_per_case']} | "
                  f"{s['tokens_per_case']} | {s['seconds_per_case']} |")
     L += ["", "Top-1 / top-3 over detected instances; the `_all` variants in the JSON count undetected faults as misses.", ""]
+    L += ["## Ranked causes with confidence (harness/explain.py)", "",
+          "| mode | top-1 or linked pair | truth among shown causes | shown causes / case | high | medium | low | unlikely |",
+          "|---|---|---|---|---|---|---|---|"]
+    for m, d in out["modes"].items():
+        s = d["score"]
+        cal = s.get("calibration") or {}
+        cells = [f"{v['right']}/{v['of']}" + (f" ({v['rate']:.0%})" if v.get("rate") is not None else "")
+                 for v in (cal.get(b, {"right": 0, "of": 0}) for b in ("high", "medium", "low", "unlikely"))]
+        L.append(f"| {m} | {s.get('fault_top1_or_pair')} | {s.get('fault_shown')} | {s.get('shown_per_case')} | "
+                 + " | ".join(cells) + " |")
+    L += ["", "A band cell is: listed causes in that band that are one of the case's truth incidents / all listed causes "
+          "in that band. Shown causes are the high, medium and low ones.", ""]
     modes = list(out["modes"])
     types = sorted({r["incident"] for d in out["modes"].values() for r in d["score"]["rows"] if r["role"] == "root"})
     if len(types) > 1:
@@ -300,10 +372,11 @@ def report(out):
             L.append(f"| {t} | {n} | " + " | ".join(cells) + " |")
         L.append("")
     for m, d in out["modes"].items():
-        L += [f"## {m}", "", "| truth | incident | case | top-3 answer | top-1 | top-3 |", "|---|---|---|---|---|---|"]
+        L += [f"## {m}", "", "| truth | incident | case | top-3 answer | top-1 | top-3 | band of the truth | assessment |",
+              "|---|---|---|---|---|---|---|---|"]
         for r in d["score"]["rows"]:
             L.append(f"| {r['iid']} | {r['incident']} | {r['case']} | {', '.join(r['roots'])} | {'✓' if r['top1'] else ''} | "
-                     f"{'✓' if r['top3'] else ''} |")
+                     f"{'✓' if r['top3'] else ''} | {r.get('band') or ''} | {r.get('assessment') or ''} |")
         fa = d["score"]["false_alarms"]
         if fa:
             L += ["", "False-alarm cases (no truth instance): " + ", ".join(f"{x['case']}→{x['top']}" for x in fa)]

@@ -38,9 +38,12 @@ class Case:
     sites: list
     cells: list               # anomalous cells, most anomalous first
     events: list
+    priority: str = "normal"  # "low": one cell, KPIs only, short (user decision 2026-12-20: open it, at low priority)
+    priority_reason: str = ""
 
     def to_dict(self):
         return {"cid": self.cid, "t0": str(self.t0), "t1": str(self.t1), "sites": self.sites, "cells": self.cells,
+                "priority": self.priority, "priority_reason": self.priority_reason,
                 "events": [{"kind": e.kind, "obj": e.obj, "t0": str(e.t0), "t1": str(e.t1), "items": e.items}
                            for e in self.events]}
 
@@ -175,6 +178,7 @@ def _displaces(e):
 FRONT_SITES = 4
 MINOR_ALONE = pd.Timedelta("4h")
 TRANSIENT = pd.Timedelta("2h")
+LOW_PRIORITY = pd.Timedelta("4h")
 
 
 def _cell_of(obj):
@@ -281,7 +285,14 @@ def cluster(store, events):
         cells = sorted(score, key=lambda c: -score[c])
         t0, t1 = min(e.t0 for e in evs), max(e.t1 for e in evs)
         sites = sorted({e.site for e in evs})
-        cases.append(Case("", t0, t1, sites, cells, sorted(evs, key=lambda e: e.t0)))
+        case = Case("", t0, t1, sites, cells, sorted(evs, key=lambda e: e.t0))
+        if all(e.kind == "kpi" for e in evs) and len({e.obj for e in evs}) == 1 and t1 - t0 < LOW_PRIORITY:
+            # one cell, KPIs only, 2-4 h, no alarm, gap or neighbour: could be traffic noise; opened, but at low
+            # priority (net1's two remaining false alarms were of this kind)
+            case.priority = "low"
+            case.priority_reason = (f"one cell ({evs[0].obj}), KPI deviation only for "
+                                    f"{(t1 - t0).total_seconds() / 3600:.1f} h, no alarm, no neighbour affected")
+        cases.append(case)
     cases.sort(key=lambda c: c.t0)
     for k, c in enumerate(cases):
         c.cid = f"C{k:03d}"

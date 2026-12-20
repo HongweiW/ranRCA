@@ -123,22 +123,27 @@ def rnx002(st, t0, t1, hub):
     sites = list(topo.sites.site_id[topo.sites.hub_id == hub])
     idx = [i for i in topo.cells_of_sites(sites) if c.duplex[i] == "TDD"]
     lvl = st.rng.uniform(8, 16)
-    hit = []
+    hit, light = [], []         # cells hit above 10 dB, and lightly affected cells (4-10 dB, user decision 2026-12-20)
     for i in idx:
         f = st.rng.uniform(0.3, 1.0)
-        lin = 10 ** ((lvl - 6 * (1 - f)) / 10)
+        db = lvl - 6 * (1 - f)
+        lin = 10 ** (db / 10)
         prof = np.where(on, lin * (0.6 + 0.4 * np.sin(np.pi * ((st.minute_of_day / 60 - 22) % 24) / 9)), 0)
         st.sym_inr[:, i] += prof.astype(np.float32)
-        if lvl - 6 * (1 - f) > 10:
-            hit.append(i)
+        if db > 10:
+            hit.append((i, db))
+        elif db > 4:
+            light.append((i, db))
     duct = st.tel_series(area, "ext.ducting_index", 0.0)
     duct[t0:t1] = np.maximum(duct[t0:t1], np.where(on[t0:t1], st.rng.uniform(2.5, 4.0), 1.2))
-    for i in hit[:6]:
+    for i, _ in hit[:6]:
         ts = np.where(on[:, ] & (np.arange(st.T) >= t0))[0]
         if len(ts):
             st.alarm("RX_HIGH_RTWP", _cell(st, i), st.minute(ts[0]), st.minute(ts[min(len(ts) - 1, 30)]), site=c.site_id[i])
     _truth(st, "RNX-002", "root", area, "Area", t0, t1,
-           [dict(incident="RNX-002", object_id=_cell(st, i), role="co-victim") for i in hit], level_db=round(lvl, 1))
+           [dict(incident="RNX-002", object_id=_cell(st, i), role="co-victim", level_db=round(db, 1)) for i, db in hit]
+           + [dict(incident="RNX-002", object_id=_cell(st, i), role="co-victim", level_db=round(db, 1), severity="light")
+              for i, db in light], level_db=round(lvl, 1))
 
 
 # ---------------------------------------------------------------------- RNX-007 RX branch fault

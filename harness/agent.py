@@ -24,6 +24,7 @@ from . import llm
 from .case import CaseView
 from .grouping import propose_case
 from .cards import all_cards, taxonomy, taxonomy_text
+from .explain import explain
 from .shortlist import shortlist
 
 ROLE_TXT = """Roles: root = a fault that starts a chain; symptom = a consequence of another incident; benign = no fault
@@ -31,15 +32,20 @@ ROLE_TXT = """Roles: root = a fault that starts a chain; symptom = a consequence
 
 ANSWER_SPEC = """Answer with one JSON object only:
 {"ranked_roots": [{"incident": "<taxonomy id, e.g. RAN-003>", "object": "<cell, site or area>", "probable_cause": "<short>",
-                   "confidence": <0..1>, "evidence": ["<data item name>: <value from the summary>", ...]}],
+                   "confidence": <0..1>, "evidence": ["<data item name>: <value from the summary>", ...],
+                   "against": ["<data item>: <value> that does not fit this cause, if any"],
+                   "uncertain": "<what is not certain about this cause: missing data, a look-alike it shares the data with>",
+                   "next_check": "<the one check that would confirm or rule it out>"}],
  "grouped_symptoms": [{"incident": "<id>", "where": "<cells or site>", "because": "<short>"}],
  "summary": "<two sentences>"}
 grouped_symptoms lists every consequence of the first root, one entry per incident and object: the same incident on
 other cells it also hits, power or battery symptoms of a power fault (PWR-003), outages it caused (RAN-001 per site,
 RAN-002 per cell), neighbour congestion (RAN-005), HO failures on neighbours (RAN-006). Use the taxonomy id of the
 consequence, and in "where" the exact cell or site id from the summary.
-Give exactly 3 ranked roots, most likely first. A benign or process explanation (special event, data gap, maintenance,
-weather) is a valid root when no fault is needed to explain the data."""
+Give 3 to 5 ranked causes, most likely first; add a 4th or 5th only when it fits the data. You do not have to settle
+on one: when two causes fit and one can cause the other (or they are look-alikes) and the data cannot tell which came
+first, rank both at the top and say so in "uncertain". A benign or process explanation (special event, data gap,
+maintenance, weather) is a valid cause when no fault is needed to explain the data."""
 
 BARE_SYS = f"""You are a NOC root-cause analyst for a 5G NR SA radio network. You get an anomaly summary prepared by data
 tools (values already compared with their baseline) and the incident taxonomy. Decide which incident is the ROOT of what
@@ -158,7 +164,9 @@ class Agent:
 
     # ------------------------------------------------------------------ main entry
     def run(self, case):
-        return self.run_view(CaseView(self.s, self.b, case), case.cid)
+        res = self.run_view(CaseView(self.s, self.b, case), case.cid)
+        res["priority"], res["priority_reason"] = case.priority, case.priority_reason
+        return res
 
     def run_view(self, view, label):
         """Diagnose any view that offers state(name, object), focus, facts, fact_text() and summary(extra_items):
@@ -201,8 +209,10 @@ class Agent:
         step("decide", t, llm_calls=usage.calls, gate_history=ans.get("gate_history", []))
         t = time.time()
         ans = self._finalise(ans, sl)
+        explain(ans, view, [x["id"] for x in scores])
         step("finalise", t, roots=[r["incident"] for r in ans["ranked_roots"]],
-             padded=[r["incident"] for r in ans["ranked_roots"] if r.get("padded")])
+             padded=[r["incident"] for r in ans["ranked_roots"] if r.get("padded")],
+             bands=[r["band"] for r in ans["ranked_roots"]], assessment=ans["assessment"]["kind"])
         if self.mode in ("rules", "full", "board"):
             t = time.time()
             self._add_groups(ans, view)
@@ -329,7 +339,7 @@ class Agent:
         roots = ans.get("ranked_roots") or []
         tax = taxonomy()
         if len(roots) < 3:
-            problems.append(f"Give exactly 3 ranked roots (you gave {len(roots)}).")
+            problems.append(f"Give at least 3 ranked causes (you gave {len(roots)}).")
         for r in roots:
             i = str(r.get("incident", "")).strip()
             if i not in tax:
@@ -400,7 +410,7 @@ class Agent:
                 break
             if i not in [x["incident"] for x in roots]:
                 roots.append({"incident": i, "evidence": [], "padded": True})
-        ans["ranked_roots"] = roots
+        ans["ranked_roots"] = roots[:5]
         gs = []
         for g in ans.get("grouped_symptoms") or []:
             i = ID_RE.search(str(g.get("incident", "")))

@@ -71,6 +71,7 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
         for c in sorted(rows, key=lambda c: -rows[c]["score"]):
             if hit(rows[c]):
                 add(root, c, "co-victim", rows[c]["score"])
+        _mark_light(view, rc, root_cell, out)
     if "benign" in root_role or "process" in root_role:
         return out[:max_out]                # a benign event or planned work is not a fault cascade
     cand, cell_effects = [], []
@@ -98,6 +99,44 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
     for sc, eff, where in sorted(cand, reverse=True):
         add(eff, where, "symptom", sc)
     return out[:max_out]
+
+
+LIGHT_SHARE = 0.6
+
+
+def _rise(view, name, cell):
+    """Value minus baseline of a signature item on a cell (None when it has no numeric reading)."""
+    st, info = view.state(name, cell)
+    try:
+        return float(info["value"]) - float(info["baseline"]), view.fact_text(name, st, info)
+    except (KeyError, TypeError, ValueError):
+        return None, view.fact_text(name, st, info)
+
+
+def _mark_light(view, rc, root_cell, out):
+    """Co-victims hit clearly less than the root cell are 'lightly affected' (user decision, 2026-12-20: ducting cells
+    hit by 4-10 dB belong to the incident, marked as lighter). A card can name the reading that measures how hard a
+    cell is hit and the rise that counts as strong (front matter `severity_item: {name, strong_rise}`; RNX-002:
+    guard-period IoT, 10 dB, because the IoT slope saturates and hardly differs between a 9 dB and a 12 dB duct).
+    Otherwise the lead signature item is used, relative to the root cell: under LIGHT_SHARE of its rise is light.
+    Each co-victim carries the reading, so the operator sees the level."""
+    sig = rc.meta.get("signature") or []
+    if not sig or not root_cell:
+        return
+    sev = rc.meta.get("severity_item") or {}
+    item = sev.get("name") or sig[0]["name"]
+    ref, _ = _rise(view, item, root_cell)
+    for g in out:
+        if g["role"] != "co-victim":
+            continue
+        r, txt = _rise(view, item, g["where"])
+        g["reading"] = txt
+        if r is None:
+            continue
+        if "strong_rise" in sev:
+            g["severity"] = "light" if r < float(sev["strong_rise"]) else "strong"
+        elif ref and ref > 0:
+            g["severity"] = "light" if r < LIGHT_SHARE * ref else "strong"
 
 
 SECOND_ROOT_MIN = 1.5
