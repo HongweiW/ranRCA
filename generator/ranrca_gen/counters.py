@@ -2,6 +2,14 @@
 
 The same formulas apply with or without a fault: a fault only changes the latent state. Base totals are written next
 to their sub-counters (sum for counts and PRBs, weighted mean for throughputs and delays); DIST counters have bins only.
+
+Role in ranRCA: produces pm_cell.parquet and pm_node.parquet, the bulk of what the harness sees (about 300
+counter columns per cell, named as in TS 28.552 or the dictionary's VS.* counters). Because faults act only on the
+latent state, a fault shows through the same counter formulas as normal traffic does, as it would in a real network.
+
+Layout: helpers (Poisson / binomial draws, distribution bins, splits) -> load() (radio and load model) ->
+cell_counters() (availability, access, RRC, HO, drops, QoS, volumes, control channels, link adaptation, beams, UL
+interference, RU, delays and paging) -> node_counters() (DU, CU-CP, CU-UP) -> tables.
 """
 import numpy as np
 import pandas as pd
@@ -12,6 +20,7 @@ ROP_S = 900.0
 
 
 def ncdf(x):
+    """Standard normal CDF, vectorised (for the distribution-bin counters)."""
     # Abramowitz-Stegun 7.1.26 erf approximation, vectorised
     z = np.abs(x) / np.sqrt(2)
     t = 1 / (1 + 0.3275911 * z)
@@ -20,6 +29,9 @@ def ncdf(x):
 
 
 def dc_voltage(mode, soc):
+    """DC bus voltage by power mode: 54 V on mains, 54.6 V recharging, falling with battery charge on battery, 0 when
+    off.
+    """
     v = np.full(soc.shape, 54.0, np.float32)
     v[mode == "recharge"] = 54.6
     bat = mode == "battery"
@@ -29,7 +41,13 @@ def dc_voltage(mode, soc):
 
 
 class Gen:
+    """Counter generator over one State; collects cell columns and node columns, then writes them as tables (rows only
+    where PM was delivered).
+    """
     def __init__(self, st):
+        """Bind the latent state and topology; columns are filled by load(), cell_counters() and node_counters() in that
+        order.
+        """
         self.st, self.rng = st, st.rng
         self.topo, self.cells = st.topo, st.topo.cells
         self.T, self.C = st.T, st.C
@@ -38,15 +56,19 @@ class Gen:
 
     # ------------------------------------------------------------------ helpers
     def pois(self, lam):
+        """Poisson counts (negative or NaN rates count as 0)."""
         return self.rng.poisson(np.maximum(np.nan_to_num(lam), 0)).astype(np.float32)
 
     def binom(self, n, p):
+        """Binomial counts (successes out of n attempts with probability p, clipped to [0, 1])."""
         return self.rng.binomial(np.maximum(n, 0).astype(np.int64), np.clip(np.nan_to_num(p), 0, 1)).astype(np.float32)
 
     def noise(self, x, rel):
+        """Multiply by lognormal noise of relative spread rel (gauges such as delays and throughput)."""
         return (x * self.rng.lognormal(0, rel, x.shape)).astype(np.float32)
 
     def put(self, name, arr):
+        """Store one cell counter column [T, C]."""
         self.cols[name] = np.asarray(arr, np.float32)
 
     def put_bins(self, name, mean, sd, edges, n):
@@ -69,6 +91,12 @@ class Gen:
 
     # ------------------------------------------------------------------ radio and load
     def load(self):
+        """The radio and load model that every counter uses: served users (after redistribution), DL SINR (fault
+        offsets, neighbour load, displaced users), DL capacity and utilisation, then the load-dependent fault hooks
+        (PIM),
+        then UL noise rise from own load plus external interference per PRB group and on the first symbols, UL SINR,
+        capacity and utilisation, and availability.
+        """
         st, c = self.st, self.cells
         tdd = (c.duplex == "TDD").to_numpy()
         self.n_prb = c.n_prb.to_numpy().astype(np.float32)
@@ -118,6 +146,8 @@ class Gen:
 
     # ------------------------------------------------------------------ cell counters
     def cell_counters(self):
+        """Every cell counter of the dictionary from the load model and the latent fault arrays, section by section.
+        """
         st, c, rng = self.st, self.cells, self.rng
         U, a = self.U, st.absorbed_frac
         T, C = self.T, self.C
@@ -499,11 +529,16 @@ class Gen:
 
     # ------------------------------------------------------------------ node counters
     def node_counters(self):
+        """Node counters: per DU (late HARQ, scheduler latency, slot overruns; raised by load and by a DU overload
+        fault),
+        per CU-CP (UE context, QoS flows, paging, Xn / NG / SCTP) and per CU-UP (PDCP delays and losses, GTP volumes).
+        """
         st, c = self.st, self.cells
         T = self.T
         out = {}
 
         def agg(mask, arr):
+            """Sum a cell-level array over the cells of one node."""
             return arr[:, mask].sum(1)
 
         for du, g in c.groupby("du_id"):
@@ -572,6 +607,8 @@ class Gen:
 
     # ------------------------------------------------------------------ tables
     def cell_table(self):
+        """pm_cell rows for every (ROP, cell) whose PM was delivered (gaps are missing rows, as in a real collector).
+        """
         st = self.st
         mask = st.pm_cell
         tt, cc = np.nonzero(mask)
@@ -581,6 +618,7 @@ class Gen:
         return pd.DataFrame(df)
 
     def node_table(self):
+        """pm_node rows for every (ROP, node) whose PM was delivered."""
         st = self.st
         frames = []
         for nid, (ntype, d) in self.nodes.items():
@@ -594,6 +632,7 @@ class Gen:
 
 
 def _product(lists):
+    """Cartesian product of suffix lists (all sub-counter combinations)."""
     out = [[]]
     for l in lists:
         out = [o + [x] for o in out for x in l]

@@ -7,6 +7,9 @@ synthetic zone X / app Y -> normal/stationary/Zone_X/no_congestion/Y; jammer -> 
 
 Usage:
   .venv/bin/python eval/external/telecomts.py --per-label 20 --modes signature,bare,cards --jobs 4
+
+Role in ranRCA: the external test that reaches the cards: TelecomTS anomalies are mapped to ranRCA item states and
+ranked by the signature, bare-model and cards rankers in common.py (docs/external.md).
 """
 import argparse
 import json
@@ -36,6 +39,9 @@ MIN_LEN = 5
 
 @lru_cache(None)
 def reference(kind, zone, app):
+    """Normal-traffic rows of the same scenario (the jammer trace without jamming, or the matching normal zone and
+    application).
+    """
     if kind == "jammer":
         d = pd.read_csv(DATA / "anomalous" / "jammer" / app / "raw" / "metrics.csv")
         d = d[d["Jamming"] == 0]
@@ -54,6 +60,10 @@ def ref_windows(kind, zone, app, length, n=400, seed=3):
 
 
 def load_cases():
+    """One ExtCase per anomalous chunk: the labelled span (widened to at least 5 samples) is compared with
+    same-length normal windows to give each KPI a state, mapped to ranRCA items, with an evidence table and a setting
+    paragraph saying what the testbed cannot measure.
+    """
     m = mapping("telecomts")["labels"]
     cases = []
     for f in sorted((DATA / "anomalous").rglob("chunked.jsonl")):
@@ -98,6 +108,9 @@ def load_cases():
 
 
 def main():
+    """Command line: stratified sample per label, the rankers to run, parallel jobs; saves the JSON under
+    eval/results/external.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-label", type=int, default=20)
     ap.add_argument("--modes", default="signature,bare,cards")

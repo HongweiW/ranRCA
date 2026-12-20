@@ -12,9 +12,17 @@ Two entry points:
 
       result = api.diagnose_snapshot(cell="gNB-1/Cell-1", items={...}, alarms=[...], changes=[...], mode="full")
 
-Every result has `answer.ranked_roots` (incident id from knowledge/taxonomy.md, confidence, evidence),
-`answer.grouped_symptoms`, the signature `shortlist`, the hypothesis `board` (full mode), token usage and timing.
-Modes: rules (no LLM, instant), tools (one LLM call), full (per-candidate tests + verdict + gates).
+Every result has `answer.ranked_roots`: the probable causes, each with its incident id (knowledge/taxonomy.md), a
+confidence band set in code (high / medium / low / unlikely, harness/explain.py), evidence for and against, what is
+not certain, the next check, the card signature read on the data and its links to the other causes; plus
+`answer.assessment` (clear / linked pair / cause with consequence / open / benign), `answer.grouped_symptoms`, the
+signature `shortlist`, token usage, timing and the trace. Linking a case to an earlier open one needs all cases of a
+scan: call harness.linking.link_cases on the results.
+Modes: rules (no LLM, instant), tools (one LLM call), full (the deciding call inside the code gates, grouping tool,
+explain step), board (per-candidate tests, kept for the record).
+
+Role in ranRCA: the clean interface of brief decision 8, so the selfHealing-AIRAN demo or a NOC agent can use ranRCA
+without knowing the harness. ranrca/adapters/ocudu.py is built on it.
 """
 from functools import lru_cache
 
@@ -29,6 +37,7 @@ from .snapshot import SnapshotView
 
 @lru_cache(maxsize=4)
 def _net(path):
+    """Store and baselines of a network, cached for the 4 most recent paths (loading net2 takes seconds)."""
     store = NetStore(path)
     return store, Baselines(store)
 
@@ -40,12 +49,15 @@ def scan(net_path):
 
 
 def diagnose_case(net_path, case_id, mode="full", think=True):
+    """Detect the network's cases and diagnose one by id; returns the agent result (harness/agent.py)."""
     store, base = _net(str(net_path))
     case = next(c for c in detect.scan(store, base) if c.cid == case_id)
     return Agent(store, base, mode=mode, think_verdict=think).run(case)
 
 
 def diagnose_snapshot(cell, items, alarms=(), changes=(), context="", mode="full", think=True, label="snapshot"):
+    """Diagnose one live cell snapshot (ranrca/snapshot.py); the same answer shape as a stored case, without grouping.
+    """
     view = SnapshotView(cell, items, alarms, changes, context, label)
     return Agent(None, None, mode=mode, think_verdict=think).run_view(view, label)
 

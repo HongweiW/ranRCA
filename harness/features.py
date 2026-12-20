@@ -6,6 +6,11 @@ the cards' signatures; the summary tool prints them with their numbers so that t
 
 Baseline: for each ROP, the median of the same ROP-of-day on the previous days of the same day type (weekday or
 weekend/holiday), up to 21 days back, and a robust spread (1.4826 x MAD) floored by the KPI's minimum meaningful change.
+
+Role in ranRCA: the step from numbers to evidence. The detector uses the baselines to see what is abnormal; the
+case view (harness/case.py) calls classify_numeric() for every item a card names; match() is what the shortlist, the
+grouping tool and the explain step's data fit use to compare a card's signature with the case. The z threshold and
+the HIGH / LOW absolute thresholds here therefore decide what counts as evidence everywhere.
 """
 import numpy as np
 import pandas as pd
@@ -55,7 +60,11 @@ BOOL_NORMAL = {"obs.pm_file_received": 1.0, "obs.mgmt_link_up": 1.0, "cmp.node_r
 
 def baseline_frame(wide, holidays, lookback=LOOKBACK_DAYS):
     """wide: DataFrame ts x objects on the full ROP grid. Returns (median, spread) frames of the same shape: for every ROP,
-    the same ROP-of-day on earlier days of the same day type."""
+    the same ROP-of-day on earlier days of the same day type.
+
+    Days with fewer than 2 earlier days of history get NaN (no baseline yet: the first days of a network
+    never open cases). Spread is 1.4826 x MAD, the robust equivalent of a standard deviation.
+    """
     ts = wide.index
     rpd = int(pd.Timedelta("1D") / (ts[1] - ts[0]))
     nd = len(ts) // rpd
@@ -84,7 +93,11 @@ def baseline_frame(wide, holidays, lookback=LOOKBACK_DAYS):
 
 
 class Baselines:
-    """Lazily computed baseline frames per KPI over all cells."""
+    """Lazily computed baseline frames per KPI over all cells.
+
+    One per network and run (eval, UI, api), shared by the detector and every case view, so each KPI's
+    baseline is computed once (net2: a few seconds per KPI over all cells).
+    """
 
     def __init__(self, store):
         self.s = store
@@ -92,10 +105,15 @@ class Baselines:
         self._kpi = {}
 
     def wide(self, name):
+        """One KPI as a ts x cell frame on the full ROP grid (missing ROPs as NaN)."""
         k = self.s.kpi
         return k.pivot(index="ts", columns="cell_id", values=name).reindex(self.s.ts_all)
 
     def kpi(self, name):
+        """(values, median, spread) frames for one KPI over all cells, computed on first use and kept. The spread is
+        floored at the KPI's minimum meaningful change (kpi.SPEC) so that a flat baseline does not turn noise into a
+        large z.
+        """
         if name not in self._kpi:
             w = self.wide(name)
             med, spr = baseline_frame(w, self.hol)
@@ -112,13 +130,23 @@ class Baselines:
 
 
 def z_of(val, med, spr):
+    """Robust z-score (value - median) / spread; inf / NaN where the spread is zero or missing."""
     with np.errstate(all="ignore"):
         return (val - med) / spr
 
 
 def classify_numeric(vals, med, spr, name, rows_expected=None):
     """State of a numeric item over the case window, plus the numbers that justify it.
-    vals, med, spr: Series over the window ROPs (NaN where no data)."""
+    vals, med, spr: Series over the window ROPs (NaN where no data).
+
+    Order of the checks matters: zero first (a dead cell is not just a drop), then a sustained z beyond Z_ANOM
+    (rise/drop, upgraded to high/low when the 90th/10th percentile passes the card threshold), then an absolute
+    threshold on its own when the baseline was not already above it. rows_expected marks items whose PM rows should
+    exist,
+    so an empty window is "missing" (an outage), not "n/a" (not measured). Returns (state, info) with value, baseline
+    and
+    z quantiles; the summary prints these numbers and the grounding gate checks the model's quotes against them.
+    """
     have = vals.notna()
     info = {"n": int(have.sum())}
     if rows_expected and info["n"] == 0:
@@ -152,7 +180,11 @@ def classify_numeric(vals, med, spr, name, rows_expected=None):
 
 
 def match(expect, observed):
-    """How well an observed state agrees with a signature expectation: +1 agree, 0 no information, -1 disagree."""
+    """How well an observed state agrees with a signature expectation: +1 agree, 0 no information, -1 disagree.
+
+    The weights are asymmetric on purpose: an absent alarm costs little against "present" (alarms get lost:
+    see the M4 lossy runs), while an alarm that is present against "absent" costs a full point.
+    """
     if observed in ("n/a", None):
         return 0.0
     up, down = {"rise", "high"}, {"drop", "low", "zero"}

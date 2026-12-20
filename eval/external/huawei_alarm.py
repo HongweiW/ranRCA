@@ -12,6 +12,9 @@ Alarm types and devices are anonymous integers, so these sets cannot test the ca
 Usage:
   .venv/bin/python eval/external/huawei_alarm.py stats
   .venv/bin/python eval/external/huawei_alarm.py localise
+
+Role in ranRCA: a real-data anchor for the generator's alarm noise and for the grouping idea (root comes first and
+explains its co-victims). Findings are in docs/external.md; nothing in the harness depends on it.
 """
 import ast
 import json
@@ -28,6 +31,7 @@ ESPK = {f"espk_{i}": D / "csl_espk" / f"dataset_{i}" for i in range(1, 7)}
 
 
 def _alarms(path):
+    """Read one set's alarm CSV as (type, device, start, end)."""
     f = path / "Alarm.csv" if (path / "Alarm.csv").exists() else path / "alarm.csv"
     a = pd.read_csv(f)
     a.columns = ["type", "device", "start", "end"]
@@ -58,6 +62,7 @@ def stream_stats(a, start, end, device, kind):
 
 
 def stats():
+    """stream_stats for every PCIC and espk set, and for ranRCA's net1 and net2 FM, for a side-by-side comparison."""
     out = {}
     for n, p in {**PCIC, **{k: v for k, v in ESPK.items()}}.items():
         out[n] = stream_stats(_alarms(p), "start", "end", "device", "type")
@@ -89,6 +94,9 @@ def _precedence(a, topo, window=300):
 
 
 def localise():
+    """Score simple root-device rankers on the espk labelled snapshots: random, degree inside the snapshot, centre
+    of the snapshot, most alarms, and 'comes first' (time precedence over topology neighbours). Top-1 / top-3 per set.
+    """
     rep = {}
     rng = np.random.default_rng(0)
     for n, p in ESPK.items():

@@ -5,6 +5,13 @@ cards and the live agent, plus the static single-page app in ui/static.
 
 Standard library only (http.server); the harness does the work. Live runs of the agent use the local LLM
 (RANRCA_LLM_URL) and are saved in eval/results/live/<net>/<case>-<mode>.json so the UI can show them again.
+
+Role in ranRCA: the verification side. It shows, for any case, what the detector saw, what the model was sent and
+answered, the confidence bands and assessment, the grouping against truth, and the code behind each component, so
+the user can check the claims in docs/findings.md case by case. It reads saved runs (the latest run per mode and
+network) and can run the agent live on one case.
+
+Layout: JSON helpers -> Net (per network: store, cases, truth, runs) -> API handlers -> routing -> HTTP handler.
 """
 import argparse
 import json
@@ -69,6 +76,7 @@ class Net:
     """One generated network: store, baselines, detected cases, truth, saved runs (lazy)."""
 
     def __init__(self, name):
+        """Open the network's store, baselines and truth; cases and runs load on first use."""
         self.name = name
         self.path = DATA / name
         self.store = NetStore(self.path)
@@ -79,6 +87,9 @@ class Net:
 
     # saved evaluation runs: for each mode, the latest run of this network that has it
     def runs(self):
+        """Saved evaluation runs of this network: for each mode, the newest run file that has it (by file name, so a
+        rescored or re-explained run supersedes the one it came from).
+        """
         if self._runs is None:
             by_mode = {}
             for p in sorted(RES.glob(f"{self.name}-*.json")):
@@ -111,10 +122,12 @@ class Net:
         return self._cases
 
     def match(self):
+        """Truth instance id -> case id, from the run the cases came from."""
         self.cases()
         return self._match
 
     def case_obj(self, cid):
+        """Rebuild a detect.Case from the saved case dict (for live runs and case views), priority included."""
         d = self.cases()[cid]
         evs = [detect.Event(e["kind"], e["obj"], self.store.site_of(e["obj"]) or e["obj"], pd.Timestamp(e["t0"]),
                             pd.Timestamp(e["t1"]), e["items"]) for e in d["events"]]
@@ -122,6 +135,7 @@ class Net:
                            d.get("priority", "normal"), d.get("priority_reason", ""))
 
     def truth_of_case(self, cid):
+        """Truth instances matched to a case."""
         m = self.match()
         bi = {t["iid"]: t for t in self.truth}
         return [bi[i] for i, c in m.items() if c == cid and i in bi]
@@ -129,6 +143,8 @@ class Net:
 
 @lru_cache(None)
 def net(name):
+    """The Net object of a generated network, created once per server process; KeyError if there is no such network.
+    """
     if not (DATA / name / "manifest.json").exists():
         raise KeyError(name)
     with _lock:
@@ -136,10 +152,12 @@ def net(name):
 
 
 def net_names():
+    """Names of the generated networks under data/generated."""
     return sorted(p.name for p in DATA.iterdir() if (p / "manifest.json").exists())
 
 
 def live_results(n, cid):
+    """Live runs of a case saved by api_run, by mode."""
     out = {}
     d = LIVE / n
     for p in sorted(d.glob(f"{cid}-*.json")) if d.exists() else []:
@@ -149,6 +167,7 @@ def live_results(n, cid):
 
 # ---------------------------------------------------------------------------------------------- API
 def api_overview(q):
+    """GET /api/overview: networks with their size and fault types, the results summary table, card counts."""
     nets = []
     for n in net_names():
         man = json.loads((DATA / n / "manifest.json").read_text())
@@ -166,6 +185,7 @@ def api_overview(q):
 
 
 def rank_of(roots, incident):
+    """1-based rank of incident in the first 3 causes, None if absent."""
     for k, r in enumerate(roots[:3]):
         if r == incident:
             return k + 1
@@ -173,6 +193,9 @@ def rank_of(roots, incident):
 
 
 def api_cases(name, q):
+    """GET /api/net/<n>/cases: one row per case with its truth, priority, and per mode the top 3, the rank of the
+    truth, the top band, the assessment kind and any link to an earlier case; plus the scores of each run.
+    """
     N = net(name)
     runs = N.runs()
     tax = taxonomy()
@@ -243,6 +266,9 @@ def chart_items(N, view, answers, truth):
 
 
 def api_case(name, cid, q):
+    """GET /api/net/<n>/case/<cid>: everything the case page shows: the case, focus cells, truth, every saved and
+    live result, alarms and changes around it, names of every incident mentioned, and the KPIs worth charting.
+    """
     N = net(name)
     s = N.store
     c = N.cases()[cid]
@@ -284,6 +310,9 @@ def api_case(name, cid, q):
 
 
 def api_series(name, q):
+    """GET /api/net/<n>/series: one KPI or telemetry series with its baseline median and spread over a window (state
+    series as change points).
+    """
     N = net(name)
     s = N.store
     obj, item, kind = q["obj"], q["name"], q.get("kind", "kpi")
@@ -312,6 +341,9 @@ def api_series(name, q):
 
 
 def api_run(name, cid, q):
+    """POST /api/net/<n>/case/<cid>/run?mode=: run the agent live on one case and save the result. LLM runs are
+    serialised (one at a time).
+    """
     mode = q.get("mode", "rules")
     if mode not in MODES:
         raise KeyError(mode)
@@ -326,17 +358,22 @@ def api_run(name, cid, q):
 
 
 def api_cards(q):
+    """GET /api/cards: id, name, role, scope and family of every card."""
     return [{"id": c.id, "name": c.name, "role": c.role, "scope": c.meta.get("scope"),
              "family": c.id.split("-")[0]} for c in all_cards().values()]
 
 
 def api_card(cid, q):
+    """GET /api/cards/<id>: one card's front matter and body."""
     c = all_cards()[cid]
     return clean({"id": c.id, "name": c.name, "role": c.role, "meta": c.meta, "body": c.body,
                   "path": str(c.path.relative_to(ROOT))})
 
 
 def api_source(q):
+    """GET /api/source?path=: a source file of the repo (only code, docs and knowledge folders) with its defs and
+    constants, for the component pages.
+    """
     rel = q["path"]
     p = (ROOT / rel).resolve()
     if not str(p).startswith(str(ROOT)) or p.parts[len(ROOT.parts)] not in SOURCE_DIRS or p.suffix not in (".py", ".md", ".yaml", ".sh"):
@@ -363,6 +400,7 @@ def api_detector(name, q):
 
 
 def route(path, q, method):
+    """Map an /api/ path to its handler; KeyError (404) for anything else."""
     parts = [p for p in path.split("/") if p][1:]           # drop "api"
     if parts == ["overview"]:
         return api_overview(q)
@@ -388,10 +426,15 @@ def route(path, q, method):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Serves /api/ as JSON (404 / 403 / 500 with an error message) and everything else from ui/static (unknown paths get
+    the app).
+    """
     def log_message(self, fmt, *a):
+        """Silence the per-request access log."""
         pass
 
     def _send(self, code, body, ctype):
+        """Send one response with no caching (the app always shows the newest runs)."""
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -400,6 +443,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _api(self, method):
+        """Parse the query, route it, and turn exceptions into HTTP errors."""
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
@@ -431,6 +475,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Start the threaded server (default 127.0.0.1:8765)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)

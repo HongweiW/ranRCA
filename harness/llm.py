@@ -1,4 +1,8 @@
-"""OpenAI-compatible client for the local Nemotron (vLLM). Counts tokens per call; parses one JSON object per answer."""
+"""OpenAI-compatible client for the local Nemotron (vLLM). Counts tokens per call; parses one JSON object per answer.
+
+Role in ranRCA: the only place that talks to the model. The agent's deciding call (and the board mode's test calls)
+go through chat(); Usage collects tokens and every message for the eval's cost figures and the UI's message view.
+"""
 import json
 import os
 import re
@@ -14,6 +18,8 @@ _lock = threading.Lock()
 
 
 def client():
+    """One shared OpenAI-compatible client for the local vLLM server (thread-safe lazy init; 10 min timeout per call).
+    """
     global _client
     with _lock:
         if _client is None:
@@ -22,6 +28,9 @@ def client():
 
 
 class Usage:
+    """Token, call and time counters for one agent run, plus the full message log; thread-safe (board mode calls in
+    parallel).
+    """
     def __init__(self):
         self.calls = self.prompt = self.completion = 0
         self.seconds = 0.0
@@ -29,6 +38,7 @@ class Usage:
         self._l = threading.Lock()
 
     def add(self, p, c, s):
+        """Count one call's prompt and completion tokens and seconds."""
         with self._l:
             self.calls += 1
             self.prompt += p
@@ -36,11 +46,13 @@ class Usage:
             self.seconds += s
 
     def to_dict(self):
+        """The counters as stored in a result (eval: tokens and LLM seconds per case)."""
         return {"calls": self.calls, "prompt_tokens": self.prompt, "completion_tokens": self.completion,
                 "llm_seconds": round(self.seconds, 1)}
 
 
 def parse_json(content):
+    """The first JSON object in a reply (fenced or bare), tolerating trailing commas; None if there is none."""
     if not content:
         return None
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", content, re.S)
@@ -56,7 +68,12 @@ def parse_json(content):
 
 
 def chat(messages, think=False, max_tokens=4000, temperature=0.3, usage=None, retries=2):
-    """Returns (parsed JSON or None, raw content)."""
+    """Returns (parsed JSON or None, raw content).
+
+    think switches Nemotron's reasoning on (chat template flag). The reasoning text before </think> is dropped.
+    A reply without a parsable JSON object is asked again (up to retries times), with the reply and a short
+    correction appended; every attempt is logged in usage.log with whether it reasoned and whether it overran.
+    """
     last = ""
     for attempt in range(retries + 1):
         t0 = time.time()

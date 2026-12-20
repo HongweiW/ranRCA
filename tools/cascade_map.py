@@ -9,6 +9,10 @@ Run:
   python3 tools/cascade_map.py           check symmetry and write knowledge/cascade_map.md
   python3 tools/cascade_map.py --fix     first make the front matter symmetric (adds the missing reverse ids)
   python3 tools/cascade_map.py --check   exit 1 if any card is not symmetric (used by lint)
+
+Role in ranRCA: keeps the cards' causes / effects / confused_with lists symmetric (lint_knowledge.py calls
+asymmetries()), and writes the map the review and docs show. The harness reads the same lists from the cards directly
+(grouping, explain links, cascade gate).
 """
 import re
 import sys
@@ -28,6 +32,7 @@ LAYER = {"PWR": "Infrastructure", "ENV": "Infrastructure", "TRN": "Transport", "
 
 
 def load():
+    """Front matter of every incident card by id, with its file path (for --fix)."""
     cards = {}
     for p in sorted(CARDS.glob("*.md")):
         fm = yaml.safe_load(FM.match(p.read_text()).group(1))
@@ -37,6 +42,7 @@ def load():
 
 
 def graph(cards):
+    """Cause -> effect, effect -> cause and confusable adjacency sets, taking both directions of every listed link."""
     eff, conf = defaultdict(set), defaultdict(set)
     for a, f in cards.items():
         for b in f.get("effects") or []:
@@ -54,6 +60,9 @@ def graph(cards):
 
 
 def asymmetries(cards):
+    """(card, list, missing ids) for every causes / effects / confused_with list that lacks the reverse of a link stated
+    elsewhere.
+    """
     eff, cau, conf = graph(cards)
     out = []
     for a, f in cards.items():
@@ -65,6 +74,7 @@ def asymmetries(cards):
 
 
 def fix(cards):
+    """Append the missing reverse ids to the cards' front matter lines; returns how many were added."""
     n = 0
     for a, key, missing in asymmetries(cards):
         p = cards[a]["_path"]
@@ -83,10 +93,12 @@ def fix(cards):
 
 
 def dom(i):
+    """The domain prefix of an incident id (RAN, PWR, ...)."""
     return i.split("-")[0]
 
 
 def mermaid_domains(cards, eff):
+    """Mermaid flowchart of cause -> effect link counts between domains."""
     count = defaultdict(int)
     for a, bs in eff.items():
         for b in bs:
@@ -126,6 +138,9 @@ def mermaid_roots(cards, eff, roots):
 
 
 def write_map(cards):
+    """Write knowledge/cascade_map.md: domain view, example cascades, roots and leaves, the per-incident table and
+    cross-layer confusable pairs.
+    """
     eff, cau, conf = graph(cards)
     roles = defaultdict(list)
     for i, f in cards.items():
@@ -180,6 +195,7 @@ def write_map(cards):
 
 
 def main():
+    """- -fix adds reverse links, --check fails on asymmetric lists; otherwise rebuild the map."""
     cards = load()
     if "--fix" in sys.argv:
         print(f"added {fix(cards)} reverse ids")

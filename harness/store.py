@@ -2,6 +2,13 @@
 telemetry. KPIs are computed once from pm_cell and cached under <net>/cache/.
 
 The store only fetches and reshapes data. Interpretation lives in the cards.
+
+Role in ranRCA: the bottom of the data path. Every later step (detector, baselines, case view, grouping, the
+UI's charts) reads the network through a NetStore, so the same harness runs on the generator's networks and on any
+real data written in the same layout (topology/, pm_cell, pm_node, fm, changes, telemetry parquet). Without it each
+tool would parse files on its own.
+
+Layout: loading and topology tables -> cached KPI / telemetry tables -> topology helpers -> series access.
 """
 import json
 from functools import cached_property
@@ -14,7 +21,12 @@ from . import kpi as K
 
 
 class NetStore:
+    """One network on disk, loaded once and shared by every tool of a run (eval, UI, ranrca.api)."""
     def __init__(self, path):
+        """Load the manifest (ROP length, start, days), the topology tables, FM and the change log.
+        PM and telemetry are large and load lazily through the cached properties below. Builds the cell -> site and
+        site -> cells maps used everywhere.
+        """
         self.path = Path(path)
         self.manifest = json.loads((self.path / "manifest.json").read_text())
         cfg = self.manifest["config"]
@@ -37,6 +49,11 @@ class NetStore:
     # ------------------------------------------------------------------ cached tables
     @cached_property
     def kpi(self):
+        """Cell KPIs per ROP (harness/kpi.py formulas over pm_cell, plus the neighbour traffic share).
+        Computing them takes about a minute on net2, so the result is cached in <net>/cache/kpi_cell.parquet and
+        rebuilt
+        only when pm_cell is newer than the cache.
+        """
         cache = self.path / "cache" / "kpi_cell.parquet"
         src = self.path / "pm_cell.parquet"
         if cache.exists() and cache.stat().st_mtime >= src.stat().st_mtime:
@@ -49,14 +66,17 @@ class NetStore:
 
     @cached_property
     def kpi_idx(self):
+        """The KPI table indexed by (cell, ts), for fast per-cell series lookups (kpi_series)."""
         return self.kpi.set_index(["cell_id", "ts"]).sort_index()
 
     @cached_property
     def pm_node(self):
+        """Node-level PM (DU, compute node counters), read on first use by the case view's node items."""
         return pd.read_parquet(self.path / "pm_node.parquet")
 
     @cached_property
     def telemetry(self):
+        """Long-format infrastructure telemetry (power, environment, sync, transport, compute, external)."""
         t = pd.read_parquet(self.path / "telemetry.parquet")
         return t
 
@@ -74,7 +94,11 @@ class NetStore:
 
     @cached_property
     def presence(self):
-        """ts x cell bool matrix: was a PM row delivered?"""
+        """ts x cell bool matrix: was a PM row delivered?
+
+        Used by the detector to find PM gaps (a cell that stopped reporting) and by the case view to
+        tell "missing" from "normal". Missing rows are False.
+        """
         p = self.kpi[["ts", "cell_id"]].assign(v=True).pivot(index="ts", columns="cell_id", values="v")
         return p.reindex(index=self.ts_all, columns=self.cells.cell_id).fillna(False).astype(bool)
 
@@ -92,6 +116,11 @@ class NetStore:
         return None
 
     def neighbours(self, cell, co_site=None):
+        """First-tier neighbour cells of a cell, strongest relation first (co_site 1/0
+        filters co-sited ones). Used by the detector to join adjacent events, by the case view's neighbour lines and
+        by the
+        grouping tool to grow co-victims.
+        """
         g = self.nbrs[self.nbrs.cell_id == cell]
         if co_site is not None:
             g = g[g.co_site == int(co_site)]
@@ -116,10 +145,12 @@ class NetStore:
         return objs
 
     def area_of(self, site):
+        """The hub area id of a site (AREA-H1...): where area telemetry such as the ducting index lives."""
         return f"AREA-{self.site_info.loc[site, 'hub_id']}"
 
     # ------------------------------------------------------------------ series access
     def kpi_series(self, cell, name, t0=None, t1=None):
+        """One KPI of one cell as a ts-indexed Series, optionally cut to [t0, t1); empty if unknown."""
         try:
             s = self.kpi_idx.loc[cell][name]
         except KeyError:
@@ -129,6 +160,7 @@ class NetStore:
         return s
 
     def tel(self, obj, series, t0=None, t1=None):
+        """One telemetry series of one object, optionally cut to [t0, t1); None if the object does not report it."""
         s = self.tel_num.get((obj, series))
         if s is None:
             return None
@@ -137,12 +169,14 @@ class NetStore:
         return s
 
     def alarms_in(self, objs, t0, t1):
+        """FM rows on any of objs that were active at some point in [t0, t1) (an uncleared alarm counts as active)."""
         f = self.fm
         cleared = f.cleared.fillna(pd.Timestamp.max)
         m = f.object_id.isin(objs) & (f.raised < t1) & (cleared > t0)
         return f[m].sort_values("raised")
 
     def changes_in(self, objs, t0, t1):
+        """Change-log entries on any of objs with a timestamp in [t0, t1), oldest first."""
         c = self.changes
         m = c.object_id.isin(objs) & (c.ts >= t0) & (c.ts < t1)
         return c[m].sort_values("ts")

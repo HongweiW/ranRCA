@@ -1,6 +1,10 @@
 """Infrastructure telemetry (long table, one sample per ROP) derived from the same latent state as the PM counters.
 
 Samples are missing whenever the management path is down or the site has no power: telemetry shares the OSS path.
+
+Role in ranRCA: telemetry.parquet, the non-PM evidence the harness's case view and the cards use for power,
+environment, transport, sync, compute and data-observability questions (e.g. battery SOC during PWR-001, sync.state
+during RAN-010, obs.pm_file_received telling a data gap from an outage).
 """
 import numpy as np
 import pandas as pd
@@ -9,6 +13,12 @@ from .counters import dc_voltage
 
 
 def build(st, gen):
+    """Build the long telemetry table: per site power (AC, DC bus, battery, rectifiers, generator), environment
+    (temperatures, HVAC, humidity, door), its transport link (utilisation, latency, loss, state, microwave RSL and
+    modulation), sync (satellites, time error, state) and observability flags; per compute node CPU, memory and L1
+    load.
+    Samples of a site are dropped while it is unreachable, except hub-side transport readings.
+    """
     topo, rng, T = st.topo, st.rng, st.T
     num, txt = st.tel, {}
     rng2 = np.random.default_rng(st.cfg.seed + 2000)   # own stream for series added in M3 (older networks stay identical)

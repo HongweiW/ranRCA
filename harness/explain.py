@@ -25,6 +25,11 @@ Everything here runs in code after the deciding LLM call:
 - Links. Pairs of listed causes joined by the cascade map (one can cause the other) or by confused_with, with the
   "Telling it apart" row of either card as the check that separates them.
 - Assessment. One line for the case: clear / linked pair / open / benign.
+
+Role in ranRCA: the last step of an agent run (harness/agent.py run_view, after grouping). Its fields are what the
+operator reads first: the UI's answer tab shows the assessment line, the bands and the data fit; eval/run_eval.py
+scores top-1-or-pair, truth among shown causes and accuracy per band; harness/linking.py links repeat cases only on
+shown causes. tools/reexplain.py re-runs it on saved answers without the LLM.
 """
 from .cards import all_cards, taxonomy
 from .shortlist import score_card
@@ -35,6 +40,7 @@ BAND_TEXT = {"high": "more than 9 in 10", "medium": "about 4 in 5", "low": "abou
 
 
 def _conf(r):
+    """The model's own confidence of a cause as a float in [0, 1]; 0 when it is missing or not a number."""
     try:
         return max(0.0, min(1.0, float(r.get("confidence"))))
     except (TypeError, ValueError):
@@ -109,7 +115,12 @@ def data_fit(view, inc):
 
 def explain(ans, view, sig_order):
     """Add band, data fit and links to every ranked cause, and the case assessment. sig_order: incident ids in
-    signature-score order (best first)."""
+    signature-score order (best first).
+
+    Mutates ans in place and returns it: each ranked cause gains band, band_reason, name, role,
+    signature_rank, data_fit, links and a filled 'uncertain'; ans gains 'assessment'. Must run after grouping, because
+    the assessment checks grouped_symptoms.
+    """
     roots = ans.get("ranked_roots") or []
     tax = taxonomy()
     confs = [_conf(r) for r in roots]

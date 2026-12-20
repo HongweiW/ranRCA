@@ -7,6 +7,9 @@ no upstream SOP; their card's "Reading guide" steps are the SOP. This tool turns
 
 Run: python3 tools/export_sops.py            writes knowledge/sop_additions.py (a dict like the recipe's)
 The upstream recipe is never modified.
+
+Role in ranRCA: the hand-off to the demo's NOC agent. ranrca.api.sop() looks up an incident's workflow in
+knowledge/sop_additions.py when the taxonomy has no upstream SOP for it.
 """
 import re
 from pathlib import Path
@@ -21,6 +24,7 @@ STEP = re.compile(r"^\*\*Step (\d+)\. (.+?)\*\* \(SOP: ([a-z_]+)\)\s*$", re.M)
 
 
 def slug(name):
+    """Workflow key of a card: 'ranrca_' + the name in snake case."""
     return "ranrca_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
@@ -30,6 +34,9 @@ def outcomes(block):
 
 
 def sop_text(fm, body):
+    """One card's Reading guide steps as NeMo SOP text: workflow header, then per step what to look at, the tool, the
+    expected outcomes and the flow.
+    """
     steps = list(STEP.finditer(body))
     lines = [f"Workflow: {fm['name']}",
              f"Domain: {fm['domain']} | Problem Codes: {fm['id']} | SLA: {fm.get('sla_minutes', 120)} minutes",
@@ -52,6 +59,7 @@ def sop_text(fm, body):
 
 
 def main():
+    """Write knowledge/sop_additions.py with the SOP text of every card whose source is ranRCA."""
     sops = {}
     for p in sorted(CARDS.glob("*.md")):
         m = re.match(r"^---\n(.*?)\n---\n(.*)$", p.read_text(), re.S)

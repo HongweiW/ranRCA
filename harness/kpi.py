@@ -2,6 +2,14 @@
 
 Only the tools compute numbers; the cards say how to read them. Every KPI name here is a dictionary KPI name, except a
 few helper series marked "helper" (kept short and obvious so that summaries stay readable).
+
+Role in ranRCA: turns the ~300 raw PM counters per cell into the ~70 KPIs that the detector scans, the case view
+reads and the cards name in their signatures. NetStore.kpi calls compute() and add_neighbour_share() once per network
+and caches the result. SPEC tells every later step how to read a KPI (unit, bad direction, noise floor, format);
+VOLUME_GATE / REL_GATE keep night-time small numbers from opening cases; DETECT is the short list the network-wide
+detector scans.
+
+Layout: ratio helpers -> compute() -> neighbour share -> SPEC and detector gates.
 """
 import numpy as np
 import pandas as pd
@@ -14,6 +22,8 @@ BINS = [f"Bin{i}" for i in range(6)]
 
 
 def _div(a, b, scale=1.0):
+    """a / b * scale element-wise, NaN where either side is missing or the denominator is not positive (no traffic).
+    """
     a = np.asarray(a, float)
     b = np.asarray(b, float)
     out = np.full(a.shape, np.nan)
@@ -23,6 +33,7 @@ def _div(a, b, scale=1.0):
 
 
 def _wmean(df, prefix, values=None):
+    """Mean of a 6-bin distribution counter (CQI, MCS, SINR bins), each bin standing for the given value."""
     cols = [f"{prefix}.{b}" for b in BINS]
     m = df[cols].to_numpy(float)
     v = np.asarray(values if values is not None else np.arange(6), float)
@@ -31,13 +42,19 @@ def _wmean(df, prefix, values=None):
 
 
 def _share(df, prefix, idx):
+    """Percent of a 6-bin distribution counter that falls in the bins idx (e.g. the two weakest RSRP bins)."""
     cols = [f"{prefix}.{b}" for b in BINS]
     m = df[cols].to_numpy(float)
     return _div(m[:, idx].sum(axis=1), m.sum(axis=1), 100)
 
 
 def compute(pm, cells):
-    """pm: raw pm_cell rows. cells: topology cells (for configured PRBs). Returns a DataFrame keyed by ts, cell_id."""
+    """pm: raw pm_cell rows. cells: topology cells (for configured PRBs). Returns a DataFrame keyed by ts, cell_id.
+
+    Every derived KPI is float32 to keep the cached table small (net2: 150 cells x 2,688 ROPs). Columns
+    marked "helper" are not dictionary KPIs: the detector's volume gates and the summary's branch / PRB-group details
+    use them.
+    """
     g = pd.DataFrame({"ts": pm["ts"].to_numpy(), "cell_id": pm["cell_id"].to_numpy()})
     c = lambda n: pm[n].to_numpy(float)  # noqa: E731
     n_prb = pm["cell_id"].map(cells.set_index("cell_id")["n_prb"]).to_numpy(float)
@@ -122,7 +139,13 @@ def compute(pm, cells):
 
 
 def add_neighbour_share(kpi, nbrs):
-    """traffic_share_vs_neighbours = RRC.ConnMean(cell) / sum over cell + first-tier neighbours."""
+    """traffic_share_vs_neighbours = RRC.ConnMean(cell) / sum over cell + first-tier neighbours.
+
+    It is the item that shows traffic moving: a sleeping or failed cell loses
+    share, its neighbours gain it (detector displacement rule, outage and sleeping-cell signatures). Undefined (NaN)
+    when
+    a neighbour did not report, so a neighbour's PM gap does not look like a share change.
+    """
     conn = kpi.pivot(index="ts", columns="cell_id", values="RRC.ConnMean")
     tot = conn.copy()
     for cell, grp in nbrs.groupby("cell_id"):

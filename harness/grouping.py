@@ -6,6 +6,12 @@ Knowledge-driven, no LLM. For a root R:
     ducting over an area, an event crowding several neighbours).
 Site-scope incidents are reported once per site. The answer's grouped_symptoms are these proposals; the model's own
 groups are kept beside them for the record, split by the cascade gate (harness/agent.py _add_groups).
+
+Role in ranRCA: answers "what else is this incident doing?" so the operator fixes one thing, not ten. The agent
+calls propose_case() after the deciding LLM call (modes rules, full, board); its proposals are the answer's
+grouped_symptoms and are scored as grouping F1. The explain step then reads them to tell a linked pair from a cause
+with its own consequence. tools/regroup.py re-runs it on saved answers, which is how every grouping change was
+measured (docs/findings.md).
 """
 from .cards import all_cards, taxonomy
 from .case import MISSING_RUN
@@ -21,6 +27,11 @@ MAX_AREA_CELLS = 80
 
 
 def propose(view, root, min_score=MIN_SCORE, max_out=48):
+    """Cascade members of one root on a case: co-victim cells (victim-scope roots, grown over neighbours for
+    area-wide causes), then the root's effects (cascade map) whose own signature matches: site-scope effects on the
+    case's sites, cell-level effects on the root's site and on sites it took down. Returns proposals with incident,
+    where, role, signature_score and, for co-victims, reading and severity. One proposal per object.
+    """
     cards = all_cards()
     if root not in cards or not hasattr(view, "case"):
         return []
@@ -33,6 +44,7 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
     out, seen = [], set()
 
     def add(inc, where, role, score):
+        """Record one proposal unless the object already has one (co-victims first, then the best effect)."""
         if where not in seen:              # one proposal per object: the first (co-victim, then best effect) wins
             seen.add(where)
             out.append({"incident": inc, "where": where, "role": role, "signature_score": round(score, 2)})
@@ -53,6 +65,9 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
         rows = {c: score_cell(rc, view, c) for c in near}
 
         def hit(r):
+            """Is a scored cell a co-victim: the card's lead item agrees (and is not a 'low') and the score is at least
+            CO_VICTIM_MIN.
+            """
             # the lead (first) signature item is the card's own cell-level evidence; site and area items (alarms,
             # area telemetry) are shared by every cell around, so without the lead a cell is not a victim (net2
             # RNX-002: FDD n28 cells matched on the area's ducting index alone)

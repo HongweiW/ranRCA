@@ -12,6 +12,10 @@ cascade incidents the summary should be grouped under that root.
 
 Run: .venv/bin/python eval/pilot/run_pilot.py [--runs 3] [--think]
 Writes eval/pilot/results/<timestamp>.json and prints a table.
+
+Role in ranRCA: the M1 go / no-go test that the cards help the model at all, kept as a record (results in
+docs/findings.md). The prompts here are the pilot's and are left as they were; the harness's own prompts live in
+harness/agent.py. It talks to vLLM directly rather than through harness/llm.py.
 """
 import argparse
 import json
@@ -46,12 +50,14 @@ Give 3 ranked roots, most likely first."""
 
 
 def taxonomy_lines():
+    """One line per taxonomy incident (id, name, role) parsed from knowledge/taxonomy.md."""
     rows = re.findall(r"^\| ((?:RAN|SVC|PWR|ENV|TRN|CMP|SIG|CORE|RNX)-\d{3}) \| ([^|]+)\| ([^|]+)\|",
                       (K / "taxonomy.md").read_text(), re.M)
     return "\n".join(f"{i} {n.strip()} (role: {r.strip()})" for i, n, r in rows)
 
 
 def cards_text():
+    """The bodies of every incident and check card joined into one block (the 'cards' mode reference)."""
     parts = []
     for p in sorted((K / "cards" / "incidents").glob("*.md")) + sorted((K / "cards" / "checks").glob("*.md")):
         body = re.sub(r"^---\n.*?\n---\n", "", p.read_text(), flags=re.S)  # the body is what the model needs
@@ -68,10 +74,12 @@ def card_paths():
 
 
 def card_body(p):
+    """A card's Markdown body without its YAML front matter."""
     return re.sub(r"^---\n.*?\n---\n", "", p.read_text(), flags=re.S).strip()
 
 
 def card_meta(p):
+    """A card's YAML front matter as a dict."""
     return yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", p.read_text(), re.S).group(1))
 
 
@@ -99,6 +107,8 @@ Give 3 ranked roots, most likely first."""
 
 
 def chat(msgs, think, max_tokens=8000):
+    """One Nemotron call; returns the answer text after any thinking block, and the prompt and completion token counts.
+    """
     r = client.chat.completions.create(model="nemotron", messages=msgs, temperature=0.3, top_p=0.95,
                                        max_tokens=max_tokens,
                                        extra_body={"chat_template_kwargs": {"enable_thinking": think}})
@@ -136,6 +146,7 @@ def ask_structured(summary, think):
 
 
 def parse(content):
+    """The JSON object in a reply (fenced or bare), or None if it does not parse."""
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", content, re.S)
     raw = m.group(1) if m else content[content.find("{"): content.rfind("}") + 1]
     try:
@@ -145,6 +156,7 @@ def parse(content):
 
 
 def ask(summary, mode, think):
+    """One single-turn answer in bare or cards mode; returns the parsed answer, raw text, tokens and seconds."""
     ref = f"TAXONOMY\n{taxonomy_lines()}"
     if mode == "cards":
         ref += f"\n\nINTERPRETATION CARDS (how to read the data for some incidents, and shared checks)\n\n{cards_text()}"
@@ -160,6 +172,7 @@ def ask(summary, mode, think):
 
 
 def score(ans, truth):
+    """Did it parse, top-1 and top-3 on the root, and recall of the cascade incidents it should have grouped."""
     if not ans:
         return {"parsed": False, "top1": False, "top3": False, "group_recall": 0.0}
     roots = [str(x.get("incident", "")).strip() for x in ans.get("ranked_roots", [])]
@@ -171,6 +184,7 @@ def score(ans, truth):
 
 
 def main():
+    """Run every scenario in every mode --runs times, print a line per run and a summary table, and save the JSON."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--think", action="store_true", help="enable Nemotron reasoning mode")

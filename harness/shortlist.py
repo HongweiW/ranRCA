@@ -4,6 +4,11 @@ best matches (pilot decision 2: the LLM never picks candidates from the bare tax
 Scoring per card and focus cell: sum of weighted agreements between each signature item's expected state and the
 observed state (features.match), divided by sqrt(number of items with data). A card needs at least one agreeing
 non-"normal" item to be considered. The best focus cell counts.
+
+Role in ranRCA: narrows 92 cards to about 12 candidates per case, without an LLM. The agent sends the cards of the
+first 7 to the model (the model never picks from the bare taxonomy), rules mode answers with this order alone, the
+signature order feeds the explain step's confidence band (a top-2 match is one of its conditions), and score_cell /
+score_card are reused by the grouping tool and the data fit.
 """
 import math
 
@@ -14,6 +19,7 @@ W_KIND = {"alarm": 1.0, "change": 0.8, "kpi": 1.0, "tel": 1.2}
 
 
 def _kind(name, view):
+    """Kind of a signature item for its weight: alarm, change, telemetry or (default) KPI."""
     from .dictionary import alarms, change_types, telemetry
     if name in alarms():
         return "alarm"
@@ -25,6 +31,9 @@ def _kind(name, view):
 
 
 def score_cell(card, view, cell):
+    """Signature score of one card on one cell, with the item-by-item matches (shown in the UI and used as
+    the explain step's data fit). -9 means no data or no agreeing abnormal item: the card does not apply.
+    """
     tot, n_data, pos, items = 0.0, 0, 0, []
     for sig in card.meta.get("signature", []) or []:
         name, exp = sig["name"], sig["expect"]

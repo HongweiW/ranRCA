@@ -8,6 +8,10 @@ Checks:
   cards       front matter parses; every counter / KPI / alarm / change / telemetry name a card uses exists in the
               dictionary; every incident referenced (cascade links, rule-outs) exists in the taxonomy;
               every incident of the taxonomy has a card.
+
+Role in ranRCA: the guard on the source of truth. Every name a card cites must exist in the dictionary, since the case
+view can only resolve dictionary names; run it after any card or dictionary edit (it also runs the cascade symmetry
+check).
 """
 import re
 import sys
@@ -22,6 +26,7 @@ errors, warnings = [], []
 
 
 def load(name):
+    """Parse one YAML file of knowledge/dictionary."""
     return yaml.safe_load((D / name).read_text())
 
 
@@ -41,6 +46,9 @@ def expand(name, spec, expansions):
 
 
 def dictionary():
+    """The dictionary with every counter expanded over its dimensions (per bin, per branch...), and the per-cell /
+    per-node counts.
+    """
     pm = load("pm_counters.yaml")
     exp, counters = pm["expansions"], pm["counters"]
     expanded = {}
@@ -60,6 +68,7 @@ def dictionary():
 
 
 def taxonomy_ids():
+    """Incident ids in the order of knowledge/taxonomy.md."""
     ids = re.findall(r"^\| ((?:RAN|SVC|PWR|ENV|TRN|CMP|SIG|CORE|RNX)-\d{3}) \|", (K / "taxonomy.md").read_text(), re.M)
     return ids
 
@@ -82,6 +91,9 @@ def known_name(tok, d):
 
 
 def cards(d, ids):
+    """Check every incident card: front matter parses, id in the taxonomy, every cited dictionary name, check card and
+    incident id exists, signature items and expectations are valid. Errors and warnings go to the module lists.
+    """
     cdir = K / "cards" / "incidents"
     have = {}
     for p in sorted(cdir.glob("*.md")):
@@ -135,6 +147,7 @@ def cards(d, ids):
 
 
 def main():
+    """Run all checks, print the dictionary and taxonomy counts, exit 1 on any error."""
     d = dictionary()
     for k, v in d["kpis"].items():
         f = v["formula"].split("#")[0]

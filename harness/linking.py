@@ -12,6 +12,10 @@ Rule (plain, in code): case B is linked to an earlier case A when
   - the cause is a fault: a benign or planned event (data gap, special event, maintenance) is not linked, because two
     of them a day apart are separate events (net1 C030: two data-collection gaps 14 h apart).
 The earliest such A is named; it is the case already open for that incident.
+
+Role in ranRCA: the only step that looks across cases. It runs after every case of a scan has its answer:
+eval/run_eval.py run_mode() calls link_cases() on the results, tools/reexplain.py on saved runs. The UI shows the link
+on the case page and in the case list; score_links() in run_eval measures it.
 """
 import pandas as pd
 
@@ -23,6 +27,7 @@ AREA_SCOPES = {"cluster", "area", "hub"}
 
 
 def _areas(store, sites):
+    """Hub areas (AREA-H1...) of a set of sites, for linking area-wide causes such as ducting."""
     return {store.area_of(s) for s in sites if s in store.site_info.index}
 
 

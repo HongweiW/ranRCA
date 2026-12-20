@@ -11,6 +11,10 @@ are "n/a", and the summary says so, so that the model does not reason from absen
 
 Item values: (value, baseline) or value alone (absolute thresholds only), or a state string from
 harness.features ("rise", "present", ...).
+
+Role in ranRCA: lets the same agent run on live data. ranrca.api.diagnose_snapshot builds one and passes it to
+Agent.run_view; it offers the interface the agent, shortlist and explain step need (focus, state, state_any, facts,
+fact_text, summary).
 """
 from harness import kpi as K
 from harness.case import CaseView
@@ -44,6 +48,8 @@ def classify_value(name, value, base=None):
 
 
 class SnapshotView:
+    """A one-cell case from measured items, alarms and changes; offers the CaseView interface the agent and tools need.
+    """
     def __init__(self, cell, items, alarms=(), changes=(), context="", label="snapshot"):
         self.cell, self.label, self.context = cell, label, context
         self.focus = [cell]
@@ -62,6 +68,8 @@ class SnapshotView:
     fact_text = staticmethod(CaseView.fact_text)
 
     def state(self, name, obj=None):
+        """State of an item: the measured one, else an alarm or change from the given lists (present / absent), else n/a.
+        """
         from harness.dictionary import alarms as alarm_dict, change_types
         if name in self.items:
             st, info = self.items[name]
@@ -79,9 +87,13 @@ class SnapshotView:
         return st, info
 
     def state_any(self, name):
+        """Same as state(): a snapshot has one cell, so there is no choice of object."""
         return self.state(name)
 
     def summary(self, extra_items=()):
+        """The anomaly summary of the snapshot: abnormal and normal items, alarms, changes, and what the cards ask about
+        but was not measured.
+        """
         out = [f"ANOMALY SUMMARY {self.label}", f"Cell {self.cell}. {self.context}".rstrip(),
                "Values are the current measurement against the cell's own healthy baseline. Items not listed were not "
                "measured on this system: treat them as unknown, not as normal.", "", "Abnormal:"]

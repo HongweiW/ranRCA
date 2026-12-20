@@ -1,4 +1,10 @@
-"""Latent state of the simulated network, baseline demand, and the event / truth recorders."""
+"""Latent state of the simulated network, baseline demand, and the event / truth recorders.
+
+Role in ranRCA: the hidden physics of the synthetic network. Scenario functions (scenario.py, scenario_m3.py)
+write faults into the latent arrays of State (interference, outages, power, sync...), and counters.py / telemetry.py
+draw the observable data from them. Nothing here is visible to the harness except through those outputs, which keeps
+truth separate from evidence.
+"""
 import numpy as np
 import pandas as pd
 
@@ -12,6 +18,7 @@ RES_WE = [.30, .20, .12, .08, .06, .07, .12, .25, .45, .60, .70, .78, .80, .78, 
 
 
 def _interp(hourly, minutes_of_day):
+    """Hourly profile values interpolated to each ROP's minute of day (profile points sit at half past each hour)."""
     h = np.asarray(hourly + hourly[:1])
     x = minutes_of_day / 60.0 - 0.5
     i = np.floor(x).astype(int) % 24
@@ -20,6 +27,10 @@ def _interp(hourly, minutes_of_day):
 
 
 class State:
+    """The latent [T, C] (per ROP and cell) and [T, sites] arrays every mechanism writes into, plus the FM, change
+    log, telemetry and truth recorders. All arrays start at their healthy value; a fault changes them only in its
+    window.
+    """
     def __init__(self, cfg, topo, rng):
         self.cfg, self.topo, self.rng = cfg, topo, rng
         T, C = cfg.T, topo.C
@@ -81,16 +92,20 @@ class State:
 
     # ------------------------------------------------------------------ helpers
     def t_of(self, day, hour, minute=0):
+        """ROP index of a day / hour / minute."""
         return int((day * 24 * 60 + hour * 60 + minute) // self.cfg.rop_min)
 
     def minute(self, t):
+        """Minutes from the start of a ROP index."""
         return t * self.cfg.rop_min
 
     def new_iid(self, kind):
+        """Next truth instance id, e.g. RAN-003-007."""
         self._iid += 1
         return f"{kind}-{self._iid:03d}"
 
     def site_i(self, site):
+        """Row index of a site in the per-site arrays."""
         return self.topo.sidx[site]
 
     def delivered(self, site, minute):
@@ -117,10 +132,13 @@ class State:
         return True
 
     def change(self, ctype, obj, minute, detail=""):
+        """Log a change-log entry (type must exist in the dictionary)."""
         assert ctype in dic.change_types(), ctype
         self.changes.append(dict(minute=minute, object_id=obj, change_type=ctype, detail=detail))
 
     def tel_series(self, obj, series, fill=np.nan):
+        """The [T] telemetry array of an object and series, created on first use (series must exist in the dictionary).
+        """
         assert series in dic.telemetry(), series
         k = (obj, series)
         if k not in self.tel:
@@ -129,6 +147,9 @@ class State:
 
 
 def baseline_demand(st):
+    """Healthy users per ROP and cell: business / residential daily profiles (weekday, weekend and holiday) mixed
+    per cell, with day-to-day and ROP-to-ROP lognormal noise and a slight upward trend.
+    """
     cfg, cells, rng = st.cfg, st.topo.cells, st.rng
     mod = st.minute_of_day.astype(float)
     wd_b, wd_r, we_b, we_r = (_interp(p, mod) for p in (BUS_WD, RES_WD, BUS_WE, RES_WE))

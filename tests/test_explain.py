@@ -7,6 +7,9 @@ from harness.linking import link_cases
 
 
 def test_band_rules():
+    """The confidence band rules as documented: high needs rank 1, a clear lead and a top-2 signature match; rank 3 is
+    never more than unlikely.
+    """
     assert band_of(0, 0.95, 0.3, 0, False)[0] == "high"
     assert band_of(0, 0.95, 0.1, 0, False)[0] == "medium"      # small lead over rank 2
     assert band_of(0, 0.95, 0.3, 4, False)[0] == "medium"      # not a top-2 signature match
@@ -17,10 +20,14 @@ def test_band_rules():
 
 
 def _r(inc, band, role="root", links=()):
+    """A minimal explained cause for assess()."""
     return {"incident": inc, "name": inc, "band": band, "role": role, "links": list(links)}
 
 
 def test_assessment_kinds():
+    """The user's look-alike case (RNX-018 / CMP-008) becomes a linked pair; a cause next to its own symptom card does
+    not.
+    """
     assert assess([_r("RAN-016", "high")])["kind"] == "clear"
     assert assess([_r("RNX-025", "medium", role="benign")])["kind"] == "benign"
     pair = assess([_r("RNX-018", "medium", links=[{"incident": "CMP-008", "relation": "can be caused by",
@@ -33,6 +40,7 @@ def test_assessment_kinds():
 
 
 class _Store:
+    """Just enough of NetStore for link_cases: two sites in one hub area."""
     site_info = pd.DataFrame(index=["S01", "S02"])
 
     @staticmethod
@@ -41,6 +49,8 @@ class _Store:
 
 
 def test_linking():
+    """A fault coming back the next day on the same site is linked to the open case; an unrelated fault elsewhere is not.
+    """
     t = pd.Timestamp("2026-11-01 22:00")
     a = Case("C001", t, t + pd.Timedelta("8h"), ["S01"], [], [])
     b = Case("C002", t + pd.Timedelta("24h"), t + pd.Timedelta("30h"), ["S01"], [], [])

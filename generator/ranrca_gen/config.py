@@ -1,9 +1,14 @@
-"""Generator parameters. Everything that shapes the synthetic network lives here."""
+"""Generator parameters. Everything that shapes the synthetic network lives here.
+
+Role in ranRCA: the knobs of brief decision 6 (medium network, 4 weeks, 15-min ROPs). The manifest stores the config,
+and the harness reads rop_min, start, days, holidays and quiet_days from it.
+"""
 from dataclasses import dataclass, field, asdict
 
 
 @dataclass
 class Config:
+    """All generator parameters; incidents and confounders map a type to how many instances to place."""
     name: str = "net1"
     seed: int = 7
     start: str = "2026-11-02"          # a Monday
@@ -25,13 +30,16 @@ class Config:
 
     @property
     def rops_per_day(self):
+        """ROPs per day (96 at 15 min)."""
         return 24 * 60 // self.rop_min
 
     @property
     def T(self):
+        """Number of ROPs in the whole network period."""
         return self.days * self.rops_per_day
 
     def to_dict(self):
+        """The config as a dict for manifest.json."""
         return asdict(self)
 
 

@@ -1,5 +1,13 @@
 """One case under analysis: resolve every data item a card can name into a state with its numbers, and compress the
 case into an anomaly summary (the text the LLM reads). Tools compute; the cards interpret.
+
+Role in ranRCA: the bridge between data and judgement. A detected case (harness/detect.py) becomes a CaseView;
+the shortlist and grouping tools ask it for item states (state / state_any), the agent sends its summary() to the LLM,
+the grounding gate checks the model's quotes against its recorded facts, and the explain step reads card signatures
+on it. Every number the model sees comes from here, so the model never computes anything itself.
+
+Layout: numeric classification -> CaseView (focus cells, windows) -> item resolution per kind (KPI, node PM, alarm,
+change, telemetry) -> fact text and the anomaly summary.
 """
 import copy
 import numpy as np
@@ -17,6 +25,7 @@ SUSTAIN = 3   # ROPs
 
 
 def _fmt(name, v):
+    """A value as the summary prints it, with the KPI's display format from kpi.SPEC; 'n/a' for missing values."""
     if v is None or (isinstance(v, float) and not np.isfinite(v)):
         return "n/a"
     if isinstance(v, str):
@@ -80,6 +89,7 @@ MISSING_RUN = 4   # consecutive missing ROPs (1 h): a counter gap long enough to
 
 
 def _longest_run(a):
+    """Length of the longest run of True values (the longest PM gap in ROPs)."""
     best = cur = 0
     for x in a:
         cur = cur + 1 if x else 0
@@ -88,6 +98,10 @@ def _longest_run(a):
 
 
 class CaseView:
+    """The data of one case as item states. Analysis covers at most the first ACTIVE_MAX (2 days) of a case, so a
+    week-long ducting episode does not dilute its onset. Facts are recorded as items are read: the grounding gate in
+    harness/agent.py checks the model's evidence against them.
+    """
     def __init__(self, store, base, case):
         self.s, self.b, self.case = store, base, case
         self.t0 = case.t0
@@ -121,9 +135,11 @@ class CaseView:
 
     # ------------------------------------------------------------------ windows
     def win(self, pad_before=pd.Timedelta(0)):
+        """The analysis window (t0 - pad_before, t1)."""
         return self.t0 - pad_before, self.t1
 
     def _grid(self):
+        """The ROP timestamps inside the analysis window."""
         ts = self.s.ts_all
         return ts[(ts >= self.t0) & (ts < self.t1)]
 
@@ -159,6 +175,11 @@ class CaseView:
         return first
 
     def _resolve(self, name, cell):
+        """Dispatch an item name to the reader for its kind (KPI or alias, node PM, alarm, change, telemetry).
+        A name no reader knows is "n/a" with the reason "not measured in this network", which the summary and the
+        explain
+        step's data fit show as missing data rather than as evidence.
+        """
         site = self.s.cell_site.get(cell, self.sites[0])
         kname = ALIAS.get(name, name)
         if kname in self.s.kpi.columns and kname not in ("ts", "cell_id"):
@@ -174,6 +195,9 @@ class CaseView:
         return "n/a", {"object": cell, "why": "not measured in this network"}
 
     def _kpi_state(self, name, cell, shown=None):
+        """State of a cell KPI over the window; 'missing' when most PM rows are absent (or one outage-long gap in the
+        grouping view).
+        """
         grid = self._grid()
         w, med, spr = self.b.kpi(name)
         pres = self.s.presence[cell].reindex(grid)
@@ -193,6 +217,7 @@ class CaseView:
         return st, info
 
     def _node_state(self, name, site):
+        """State of a node PM item (DU / CU counters) of the site's node, against its own series baseline."""
         ntype, cols = NODE_ITEMS[name]
         si = self.s.site_info.loc[site]
         node = {"GnbDu": si.du_id, "GnbCuCp": si.cucp_id, "GnbCuUp": si.cuup_id}[ntype]
@@ -208,6 +233,9 @@ class CaseView:
         return st, info
 
     def _site_objs(self, site, cell):
+        """Every object whose alarms or changes count for a site: its cells, RUs, DU, link, CU nodes, hub, area, compute
+        host.
+        """
         si = self.s.site_info.loc[site]
         objs = self.s.objects_of_site(site) | {si.cucp_id, si.cuup_id, si.hub_id, self.s.area_of(site)}
         if si.host_node:
@@ -215,6 +243,9 @@ class CaseView:
         return objs
 
     def _alarm_state(self, name, site, cell):
+        """'present' (with raised / cleared times) if the alarm, or its MINOR/MAJOR variant, was active on any
+        involved site from 2 h before onset; else 'absent'.
+        """
         objs = set()
         for s in self.sites:
             objs |= self._site_objs(s, cell)
@@ -228,6 +259,11 @@ class CaseView:
         return "absent", {"object": site}
 
     def _change_state(self, name, site, cell):
+        """'present' if such a change was logged on the involved sites or the focus cells' neighbours shortly before
+        or during the case: 48 h before onset, 14 days for upgrades, hardware swaps and site visits (faults they cause
+        can
+        show days later).
+        """
         objs = set()
         for s in self.sites:
             objs |= self._site_objs(s, cell)
@@ -242,6 +278,9 @@ class CaseView:
         return "absent", {"object": site}
 
     def _tel_obj(self, name, site):
+        """The object that reports a telemetry series for a site: the site, its link, its hub area, its compute host or
+        its DU (by name prefix).
+        """
         si = self.s.site_info.loc[site]
         pre = name.split(".")[0]
         if pre in ("pwr", "env", "sync", "obs"):
@@ -257,6 +296,11 @@ class CaseView:
         return site
 
     def _tel_state(self, name, site):
+        """State of a telemetry series: enum series (sync state, HVAC) and booleans (PM file received) against
+        their normal values, numeric series against their baseline; absolute HIGH thresholds and any external event
+        value
+        ('ext.*') can make them high / present on their own.
+        """
         obj = self._tel_obj(name, site)
         ser = self.s.tel(obj, name) if obj else None
         if ser is None:
@@ -292,6 +336,7 @@ class CaseView:
 
     # ------------------------------------------------------------------ summary
     def kpi_lines(self, cell, names, only_abnormal=True):
+        """Fact lines for a cell's KPIs, by default only the abnormal ones (the summary's per-cell block)."""
         out = []
         for n in names:
             st, info = self.state(n, cell)
@@ -326,6 +371,9 @@ class CaseView:
         return txt
 
     def neighbour_lines(self, cell, k=6):
+        """One line per first-tier neighbour with its abnormal load and quality KPIs: where displaced traffic
+        shows (outage, sleeping cell) and how far an interferer reaches.
+        """
         lines = []
         for n in self.s.neighbours(cell)[:k]:
             parts = []
@@ -352,6 +400,15 @@ class CaseView:
         return out[:k]
 
     def summary(self, extra_items=()):
+        """The anomaly summary: the only view of the data the LLM gets (about 2-4k tokens). Sections: window and
+        sites, what the detector fired on, per focus cell its abnormal KPIs, its normal discriminators and its
+        neighbours,
+        infrastructure telemetry per site, alarms, changes, and the items the shortlisted cards ask about
+        (extra_items,
+        resolved on the focus cell or the involved sites). The section headings are part of the prompt; tests and
+        gates
+        rely on the item names and numbers appearing verbatim.
+        """
         s, c = self.s, self.case
         dur = c.t1 - c.t0
         out = [f"ANOMALY SUMMARY case {c.cid}",

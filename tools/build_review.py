@@ -7,6 +7,9 @@ Writes:
   review/meta.json    counts and provenance (commit, date, dictionary sizes)
 
 Run: python3 tools/build_review.py   then publish review/ (index.html, cards.json, meta.json).
+
+Role in ranRCA: the user's light domain review at milestones (brief decision 7) reads the knowledge through this
+rendered copy (artifact "ranRCA knowledge review").
 """
 import datetime
 import json
@@ -25,6 +28,9 @@ KEEP = ["id", "name", "role", "domain", "source", "scope", "sla_minutes", "thin"
 
 
 def records(folder, kind):
+    """Yield one review record per card file: the kept front matter fields plus the Markdown body (check cards get domain
+    CHK).
+    """
     for p in sorted(folder.glob("*.md")):
         fm, body = FM.match(p.read_text()).groups()
         fm = yaml.safe_load(fm)
@@ -37,6 +43,7 @@ def records(folder, kind):
 
 
 def main():
+    """Write review/cards.json and review/meta.json (counts from the dictionary, the commit and the build date)."""
     sys.path.insert(0, str(ROOT / "tools"))
     import lint_knowledge
     d = lint_knowledge.dictionary()

@@ -8,6 +8,9 @@ Usage:
   PYTHONPATH=. .venv/bin/python tools/regroup.py --write <tag> eval/results/<run>.json  # also save as a new run
 With --write the rescored run is saved as eval/results/<net>-<now>-<tag>.json (+ .md), with "regrouped_from" naming
 the source run, so tools/build_results.py picks it up as the latest run of that tag.
+
+Role in ranRCA: lets grouping be tuned without re-running the LLM (an hour per net2 run); every grouping change in
+docs/findings.md was measured with it.
 """
 import copy
 import json
@@ -31,6 +34,9 @@ GROUPED_MODES = ("rules", "full", "board")     # the modes whose answers use the
 
 
 def main(argv):
+    """Regroup and rescore each given run (only the modes that use the grouping tool); print before / after and
+    optionally save.
+    """
     tag = None
     if argv[:1] == ["--write"]:
         tag, argv = argv[1], argv[2:]

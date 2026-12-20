@@ -1,4 +1,10 @@
-"""Build the medium synthetic network: sites, cells, processing and transport chains, neighbours."""
+"""Build the medium synthetic network: sites, cells, processing and transport chains, neighbours.
+
+Role in ranRCA: the network every other generator step writes into, and the topology tables the harness reads
+(sites, cells, nodes, links, neighbours). Neighbour weights drive both the simulated traffic displacement (sim.py) and
+the harness's neighbour lines and grouping; microwave chains are what makes a transport fault take down downstream
+sites (TRN-001).
+"""
 import math
 
 import numpy as np
@@ -9,6 +15,8 @@ class Topology:
     """Plain tables plus index helpers. Cell order is the column order of every [T, C] latent array."""
 
     def __init__(self, sites, cells, nodes, links, nbrs):
+        """Keep the tables and build the index maps, the neighbour weight matrix W and the microwave-chain children.
+        """
         self.sites, self.cells, self.nodes, self.links, self.nbrs = sites, cells, nodes, links, nbrs
         self.C = len(cells)
         self.cidx = {c: i for i, c in enumerate(cells.cell_id)}
@@ -21,6 +29,7 @@ class Topology:
         self.children = {s: list(g.site_id) for s, g in sites[sites.parent_site.notna()].groupby("parent_site")}
 
     def cells_of_sites(self, sites):
+        """Cell indices of a list of sites (column order of the latent arrays)."""
         return [i for s in sites for i in self.site_cells[s]]
 
     def downstream_sites(self, site):
@@ -34,10 +43,17 @@ class Topology:
 
 
 def _bearing(x1, y1, x2, y2):
+    """Compass bearing in degrees from point 1 to point 2."""
     return math.degrees(math.atan2(x2 - x1, y2 - y1)) % 360
 
 
 def build(cfg, rng):
+    """Build the network: sites on a jittered grid in 4 hub quadrants (urban centre), feature draws (n28 layer,
+    massive MIMO, vRAN host, generator, battery), transport (fiber or microwave, the farthest sites chained to a
+    nearer
+    one), 3 sectors per site and band with their radio parameters, 6 neighbours per cell weighted by distance and
+    antenna facing, and the DU / CU / compute nodes.
+    """
     # ---------------------------------------------------------------- sites on a jittered grid
     ncol = math.ceil(math.sqrt(cfg.n_sites * 1.6))
     sp = 2.4

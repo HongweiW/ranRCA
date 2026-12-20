@@ -6,6 +6,9 @@ rules is measured on saved answers. The run must come from the current detector 
 Usage:
   PYTHONPATH=. .venv/bin/python tools/reexplain.py eval/results/<run>.json ...           # print the new scores
   PYTHONPATH=. .venv/bin/python tools/reexplain.py --write <tag> eval/results/<run>.json # also save as a new run
+
+Role in ranRCA: the offline check of the band rules, the assessment and case linking (harness/explain.py,
+harness/linking.py); also refreshes saved runs after those rules change, so the UI and docs show the current wording.
 """
 import copy
 import json
@@ -28,6 +31,7 @@ from harness.store import NetStore  # noqa: E402
 
 
 def line(m, sc):
+    """One printed summary line of a mode's ranked-cause scores, bands, grouping and links."""
     cal = " ".join(f"{b} {v['right']}/{v['of']}" for b, v in sc["calibration"].items())
     return (f"{m:6} top1 {sc['fault_top1']} top1|pair {sc['fault_top1_or_pair']} top3 {sc['fault_top3']} "
             f"shown {sc['fault_shown']} ({sc['shown_per_case']}/case) | {cal} | grouping {sc['grouping']['f1']} | "
@@ -35,6 +39,7 @@ def line(m, sc):
 
 
 def main(argv):
+    """Re-run explain and linking on each given run, rescore, print, and with --write save it as a new run."""
     tag = None
     if argv[:1] == ["--write"]:
         tag, argv = argv[1], argv[2:]

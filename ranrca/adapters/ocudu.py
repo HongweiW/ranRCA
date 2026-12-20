@@ -13,6 +13,10 @@ clear lifecycle and NOC hand-off of the demo stay as they are):
 
 classify() runs the rules mode (signature match, no LLM, ~10 ms) so it can run on every 1-s report; when it raises,
 diagnose() runs the full harness once for the NOC incident.
+
+Role in ranRCA: the oCUDU anchor of brief decision 7 (the one link to real counters) and the integration path of
+decision 8. The demo repository is not modified (user decision 2026-12-20: stay standalone until the ranked-causes
+rebuild is settled).
 """
 from statistics import median
 
@@ -40,6 +44,7 @@ NOT_MAPPED = ["interfered_prb_ranges", "interference_temporal", "pusch_prb_usage
 
 
 def _get(snap, path):
+    """Value at a dotted path of the demo snapshot; 'ue' takes the first UE, 'prb' the prb_interference block."""
     cur = snap
     for k in path.split("."):
         if k == "ue":
@@ -90,6 +95,7 @@ def items_from_snapshot(snap, baseline):
 
 
 def diagnose(snap, baseline, alarms=(), changes=(), mode="full", cell="gNB-OCUDU-01/Cell-1"):
+    """Full diagnosis of one demo snapshot (for the NOC incident once classify() has raised it)."""
     ctx = "oCUDU lab cell, 106 PRBs; per-UE values are from the single connected UE."
     return api.diagnose_snapshot(cell, items_from_snapshot(snap, baseline), alarms, changes, ctx, mode=mode)
 

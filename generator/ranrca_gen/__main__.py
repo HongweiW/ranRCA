@@ -1,4 +1,13 @@
-"""python -m generator.ranrca_gen --out data/generated/net1 [--seed 7] [--days 28]"""
+"""python -m generator.ranrca_gen --out data/generated/net1 [--seed 7] [--days 28]
+
+Role in ranRCA: makes the test networks (net1 slice, net2 wide, net3 quiet) that every score is measured on
+(brief decision 6). The generator models mechanisms and confounders and never reads the knowledge cards, so the
+cards are tested against physics it simulates on its own (decision 7). The harness reads its outputs through
+harness/store.py; only eval/run_eval.py and the UI read truth.json.
+
+Pipeline (run): topology -> latent state and demand -> energy saving -> incidents and confounders (scenario) ->
+traffic redistribution -> PM counters -> FM, change log, telemetry -> truth and manifest.
+"""
 import argparse
 import json
 import subprocess
@@ -13,6 +22,11 @@ from .config import WIDE, Config
 
 
 def run(cfg, out):
+    """Generate one network into out and return its manifest. The order of the steps matters: incidents are
+    injected into the latent state before traffic is redistributed, so neighbours absorb a failed cell's users, and
+    counters are drawn from the final state. Same seed and config -> bit-identical files (new draws use their own RNG
+    streams; see scenario_m3).
+    """
     t_start = time.time()
     rng = np.random.default_rng(cfg.seed)
     topo = topology.build(cfg, rng)
@@ -81,6 +95,7 @@ def run(cfg, out):
 
 
 def main():
+    """Command line: preset slice (5 incident types), wide (21) or quiet (no faults), seed and days."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/generated/net1")
     ap.add_argument("--seed", type=int, default=7)

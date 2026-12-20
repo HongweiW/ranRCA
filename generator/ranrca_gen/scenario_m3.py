@@ -2,6 +2,11 @@
 
 Same rules as scenario.py: a mechanism changes latent state and records what the physical situation would raise
 (alarms with dictionary reliability and delay, change-log entries, telemetry). It never reads the cards.
+
+Role in ranRCA: the 16 incident types added for M3 (net2, the main test network). Each one carries the
+cascade a real fault would have: symptom members (e.g. TDD cells out after GNSS holdover expires, sites behind a cut
+fiber) and, for ducting, co-victims with a light / strong severity that the grouping is scored against. MECH tells
+scenario.schedule() how to place each type.
 """
 import numpy as np
 
@@ -11,6 +16,7 @@ ROP_S = 900
 
 
 def _cell(st, i):
+    """Cell id of a cell index."""
     return st.topo.cells.cell_id[i]
 
 
@@ -24,6 +30,9 @@ def _out(st, t0, t1, idx, auto=True):
 
 # ---------------------------------------------------------------------- RAN-002 sector outage (RU hardware)
 def ran002(st, t0, t1, cell):
+    """RAN-002 sector outage from RU hardware: the cell is out of service with RU and cell alarms; the RU is replaced at
+    the end.
+    """
     c = st.topo.cells
     site = c.site_id[cell]
     _out(st, t0, t1, [cell])
@@ -37,6 +46,9 @@ def ran002(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RAN-004 wideband UL noise (RX chain / wideband source)
 def ran004(st, t0, t1, cell):
+    """RAN-004 wideband UL noise (LNA fault or a wideband source): every PRB group rises by 7-14 dB, unlike RAN-003's
+    narrow band.
+    """
     c = st.topo.cells
     lvl = st.rng.uniform(7, 14)
     st.inr[t0:t1, cell, :] += 10 ** (lvl / 10)
@@ -47,6 +59,7 @@ def ran004(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RAN-005 congestion from organic growth
 def ran005(st, t0, t1, cell):
+    """RAN-005 congestion from organic growth: demand ramps up to 1.8-2.6x over days with no event or alarm."""
     c = st.topo.cells
     m = st.rng.uniform(1.8, 2.6)
     n = t1 - t0
@@ -58,6 +71,9 @@ def ran005(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RAN-007 VSWR
 def ran007(st, t0, t1, cell):
+    """RAN-007 high VSWR on the antenna line: TX loss, attenuation on branch 0, lower UL SINR and a VSWR alarm, sometimes
+    after antenna work.
+    """
     c = st.topo.cells
     site = c.site_id[cell]
     add = st.rng.uniform(0.6, 1.3)
@@ -76,6 +92,9 @@ def ran007(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RAN-010 GNSS loss -> holdover -> TDD cells off
 def ran010(st, t0, t1, site):
+    """RAN-010 GNSS loss: holdover for 2-6 h with growing time error, then the TDD cells go off (RAN-002 symptoms) once
+    holdover expires.
+    """
     topo, c = st.topo, st.topo.cells
     si = st.site_i(site)
     hold = int(st.rng.uniform(2, 6) * 60 / st.cfg.rop_min)
@@ -99,6 +118,9 @@ def ran010(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- RAN-012 DU hardware fault
 def ran012(st, t0, t1, site):
+    """RAN-012 DU hardware fault: every cell of the site out and the DU's PM missing (a RAN-001 site-outage symptom); the
+    board is replaced at the end.
+    """
     topo = st.topo
     sc = topo.site_cells[site]
     du = topo.sites.du_id[st.site_i(site)]
@@ -114,6 +136,11 @@ def ran012(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- RNX-002 ducting (night, area-wide, TDD)
 def rnx002(st, t0, t1, hub):
+    """RNX-002 atmospheric ducting: night-time remote interference on the first UL symbols over every TDD cell of a
+    hub area, with a ducting forecast spike. Cells hit above 10 dB are co-victims, cells at 4-10 dB are light
+    co-victims
+    (user decision 2026-12-20); a few strong cells raise RTWP alarms.
+    """
     topo, c = st.topo, st.topo.cells
     area = f"AREA-{hub}"
     night = (st.hour >= 22) | (st.hour < 7)
@@ -148,6 +175,9 @@ def rnx002(st, t0, t1, hub):
 
 # ---------------------------------------------------------------------- RNX-007 RX branch fault
 def rnx007(st, t0, t1, cell):
+    """RNX-007 RX branch fault: one branch loses gain, giving a branch imbalance and diversity alarm, sometimes after a
+    site visit.
+    """
     c = st.topo.cells
     site = c.site_id[cell]
     b = int(st.rng.integers(0, int(c.n_rx[cell])))
@@ -164,6 +194,7 @@ def rnx007(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RNX-008 TX power drop / PA degradation
 def rnx008(st, t0, t1, cell):
+    """RNX-008 TX power drop from PA degradation: lower DL power and SINR with a PA alarm."""
     c = st.topo.cells
     drop = st.rng.uniform(4, 9)
     st.tx_drop_db[t0:t1, cell] += drop
@@ -202,6 +233,9 @@ def rnx018(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- RNX-027 energy saving does not wake the cell
 def rnx027(st, t0, t1, cell):
+    """RNX-027 energy saving fails to wake a capacity cell: it stays asleep in the morning with wake-up failures,
+    sometimes after a feature activation.
+    """
     c = st.topo.cells
     t1 = min(t1, st.T)
     st.es_sleep[t0:t1, cell] = ROP_S
@@ -217,6 +251,9 @@ def rnx027(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- RNX-031 UL power control misconfiguration
 def rnx031(st, t0, t1, cell):
+    """RNX-031 UL power control misconfiguration: a p0 change in the log, then lower UL SINR, power headroom shift and
+    higher UL BLER.
+    """
     p0 = int(st.rng.choice([-104, -106, -108]))
     d = -90 - p0
     st.ul_sinr_off[t0:t1, cell] -= 0.55 * d
@@ -229,6 +266,9 @@ def rnx031(st, t0, t1, cell):
 
 # ---------------------------------------------------------------------- TRN-001 fiber cut
 def trn001(st, t0, t1, site):
+    """TRN-001 fiber cut on a site link: the site and every site chained behind it lose transport (cells out, PM and
+    alarms not delivered); members are those sites.
+    """
     topo = st.topo
     si = st.site_i(site)
     t1c = min(t1, st.T)
@@ -250,6 +290,9 @@ def trn001(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- TRN-002 microwave degradation
 def trn002(st, t0, t1, site):
+    """TRN-002 microwave degradation: fade lowers the link capacity (adaptive modulation downshift), throttling
+    throughput and adding loss on the site and its children.
+    """
     topo = st.topo
     si = st.site_i(site)
     fade = st.rng.uniform(14, 30)
@@ -268,6 +311,9 @@ def trn002(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- ENV-002 HVAC fault -> high temperature
 def env002(st, t0, t1, site):
+    """ENV-002 HVAC fault: the shelter warms up over a few hours; above 35 C a high-temperature alarm (an ENV-001
+    symptom member), and for a large rise the radios also derate 2 dB with RU over-temperature alarms.
+    """
     topo = st.topo
     si = st.site_i(site)
     t1 = min(t1, st.T)
@@ -292,6 +338,7 @@ def env002(st, t0, t1, site):
 
 # ---------------------------------------------------------------------- PWR-002 rectifier fault
 def pwr002(st, t0, t1, site):
+    """PWR-002 rectifier fault: one or two rectifier modules fail; the others carry the load with no radio impact."""
     si = st.site_i(site)
     k = int(st.rng.choice([1, 2], p=[.6, .4]))
     st.rect_lost[t0:t1, si] += k

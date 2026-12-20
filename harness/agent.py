@@ -15,6 +15,19 @@ Modes (ablation):
 
 Shared tools: triage (case view and anomaly summary), shortlist (signature match over all cards + look-alikes and
 upstream causes of the best matches), grouping (cascade members of the chosen root).
+
+Role in ranRCA: the centre of a diagnosis. eval/run_eval.py, ui/server.py (live runs) and ranrca.api create an
+Agent and call run(case) or run_view(view). One run: shortlist -> anomaly summary -> deciding LLM call inside the
+gates
+- > finalise -> grouping tool -> explain (confidence bands, data fit, links, assessment). The result dict holds the
+answer plus the shortlist, signature detail, summary, usage, trace and every LLM message, which the UI shows and the
+eval scores.
+
+NOTE for editors: ROLE_TXT, ANSWER_SPEC, BARE_SYS, TOOLS_SYS, TEST_SYS and VERDICT_SYS are prompt text sent to the
+model,
+and the gate problem strings are sent back to it. Changing their wording changes the model's behaviour; measure it.
+
+Layout: prompts -> board-mode helpers -> Agent (run, single-prompt modes, board tests, gates, grouping, finalise).
 """
 import re
 import time
@@ -105,6 +118,7 @@ NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 class Result(dict):
+    """An agent result: a plain dict (JSON-serialisable for saved runs) with a recognisable type."""
     pass
 
 
@@ -112,6 +126,7 @@ NAME_RE = re.compile(r"`([^`]+)`")
 
 
 def _tests_for(card):
+    """Board mode: a card's fingerprint bullets and look-alike rows as numbered tests (at most 14)."""
     tests = [f"Fingerprint: {b}" for b in card.fingerprint()]
     tests += [f"Look-alike {a}. SUPPORTS {card.id} when: {t}. CONTRADICTS {card.id} (points to the look-alike) "
               f"when: {d}" for a, d, t in card.lookalikes()]
@@ -143,6 +158,7 @@ def fit_of(b):
 
 
 def _relations_text(ids):
+    """Board mode: the cascade links among the candidates, as lines for the verdict prompt."""
     cards = all_cards()
     lines = []
     for i in ids:
@@ -157,6 +173,9 @@ def _relations_text(ids):
 
 
 class Agent:
+    """One configured diagnoser for one network: mode (ablation), whether the deciding call reasons, and how many
+    board tests run in parallel. Stateless between runs, so one instance serves many cases in threads.
+    """
     def __init__(self, store, base, mode="full", think_verdict=True, workers=8):
         self.s, self.b, self.mode = store, base, mode
         self.think = think_verdict
@@ -164,6 +183,8 @@ class Agent:
 
     # ------------------------------------------------------------------ main entry
     def run(self, case):
+        """Diagnose a detected case of the stored network; the result also carries the case's priority from the detector.
+        """
         res = self.run_view(CaseView(self.s, self.b, case), case.cid)
         res["priority"], res["priority_reason"] = case.priority, case.priority_reason
         return res
@@ -176,6 +197,7 @@ class Agent:
         trace = []            # the phases in order, with what each produced (shown by the UI)
 
         def step(name, t, **note):
+            """Append one phase to the trace with its duration in ms (the UI's reasoning sequence)."""
             trace.append({"step": name, "ms": round(1000 * (time.time() - t)), **note})
 
         t = time.time()
@@ -225,6 +247,9 @@ class Agent:
         return res
 
     def _extra_items(self, sl):
+        """Data items the shortlisted cards (top 8) ask about: their signature items and their first evidence KPIs
+        and telemetry, at most 45. The summary resolves these so the model sees every number a card's tests need.
+        """
         cards = all_cards()
         names = []
         for i in sl[:8]:
@@ -238,6 +263,9 @@ class Agent:
 
     # ------------------------------------------------------------------ single-prompt modes
     def _single(self, system, user, usage):
+        """One deciding call without gates (bare and tools modes); an unparsed reply becomes an empty answer with the raw
+        text.
+        """
         obj, raw = llm.chat([{"role": "system", "content": system},
                              {"role": "user", "content": user + "\n\nAnswer with the JSON object."}],
                             think=self.think, max_tokens=12000, usage=usage)
@@ -246,7 +274,11 @@ class Agent:
     # ------------------------------------------------------------------ phase 3: test each candidate
     @staticmethod
     def _test_list(cid, view):
-        """Numbered tests with the tool values they need (computed here, in one thread)."""
+        """Numbered tests with the tool values they need (computed here, in one thread).
+
+        Board mode: the numbered tests of one candidate with the tool values they need, computed before the parallel
+        calls.
+        """
         tests = _tests_for(all_cards()[cid])
         lines = []
         for k, t in enumerate(tests):
@@ -255,6 +287,9 @@ class Agent:
         return tests, "\n".join(lines)
 
     def _test_one(self, cid, summary, usage, prepared):
+        """Board mode: one LLM call that answers the tests of one candidate; counts supports and contradictions and
+        computes the fit in code.
+        """
         card = all_cards()[cid]
         tests, tlist = prepared
         user = (f"CANDIDATE CARD\n{card.compact()}\n\n=====\n\n{summary}\n\n=====\n\nTESTS for {cid}:\n{tlist}\n\n"
@@ -283,6 +318,8 @@ class Agent:
         return b
 
     def _test_all(self, sl, summary, usage, view, scores):
+        """Board mode: test every shortlisted candidate in parallel and attach its signature score: the hypothesis board.
+        """
         ids = [i for i in sl if i in all_cards()]
         prepared = {i: self._test_list(i, view) for i in ids}
         with ThreadPoolExecutor(self.workers) as ex:
@@ -295,6 +332,7 @@ class Agent:
     # ------------------------------------------------------------------ phase 4/5: board and verdict
     @staticmethod
     def board_text(sl, board):
+        """Board mode: the hypothesis board as the table and decisive test lines the verdict prompt shows."""
         lines = ["HYPOTHESIS BOARD (candidates in signature-match order)",
                  "| candidate | card role | signature match | fit | role here | supports (decisive) | contradicts (decisive) | reason |",
                  "|---|---|---|---|---|---|---|---|"]
@@ -311,11 +349,16 @@ class Agent:
         return "\n".join(lines)
 
     def _verdict(self, sl, board, summary, view, usage):
+        """Board mode: the gated verdict call over the board."""
         bt = self.board_text(sl, board)
         return self._gated(VERDICT_SYS, f"{summary}\n\n=====\n\n{bt}", sl, board, summary, view, usage)
 
     def _gated(self, system, user, sl, board, summary, view, usage):
-        """One deciding call with the gates around it: a failed gate returns the answer with the reasons (twice)."""
+        """One deciding call with the gates around it: a failed gate returns the answer with the reasons (twice).
+
+        Used by full mode (and board). Each attempt's top 3 and problems go into gate_history (the UI's gate
+        attempts). After three attempts the last answer is kept with its remaining problems.
+        """
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user + "\n\nAnswer with the JSON object."}]
         ans, history = None, []
         for attempt in range(3):
@@ -337,6 +380,11 @@ class Agent:
     # ------------------------------------------------------------------ phase 6: gates
     @staticmethod
     def gates(ans, sl, board, view, summary):
+        """Code checks on an answer; returns the problems as sentences the model can act on (at most 6): at least 3
+        causes, taxonomy ids, grounded evidence for the first two causes (a known data item and at least one quoted
+        number
+        from the summary), and in board mode consistency with the board fit.
+        """
         problems = []
         roots = ans.get("ranked_roots") or []
         tax = taxonomy()
@@ -401,6 +449,9 @@ class Agent:
 
     @staticmethod
     def _finalise(ans, sl):
+        """Normalise the model's answer: clean incident ids, drop duplicates, keep at most 5 causes, pad to 3 from the
+        shortlist (marked padded) so top-3 is always defined, keep only groups with a valid id.
+        """
         roots = []
         for r in ans.get("ranked_roots") or []:
             i = ID_RE.search(str(r.get("incident", "")))

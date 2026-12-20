@@ -2,6 +2,15 @@
 cases (one case = one suspected incident with its spatial and time extent). This is the trigger that the demo's
 incident_classifier.py did with four alarm rules; here it only says *where and when* something is off. *What* it is,
 is decided later by the agent.
+
+Role in ranRCA: step one of every run. eval/run_eval.py, ui/server.py and ranrca.api.scan call scan(); each Case
+it returns is diagnosed separately by the agent (harness/agent.py) and later linked to earlier cases
+(harness/linking.py). Case ids (C000...) are in onset order and must stay stable: saved runs, the UI and the offline
+tools (regroup, reexplain) match results to cases by id and onset. A fault the detector misses can never be
+diagnosed, so its recall is reported apart (detected faults).
+
+Layout: Event / Case -> run finding -> per-cell episodes -> KPI flags -> scan (KPI, PM-gap and alarm events) ->
+adjacency, fronts and clustering into cases (with the transient, MINOR-alarm and low-priority rules).
 """
 from dataclasses import dataclass, field
 
@@ -22,6 +31,7 @@ SKIP_ALARMS = {"CELL_ADMIN_LOCKED", "DOOR_OPEN"}   # operator actions and visits
 
 @dataclass
 class Event:
+    """One anomaly on one object: a KPI episode of a cell, a PM gap of cells or a site, or a lasting alarm."""
     kind: str                 # kpi | pm_missing | alarm
     obj: str                  # cell or site
     site: str
@@ -32,6 +42,9 @@ class Event:
 
 @dataclass
 class Case:
+    """One suspected incident: its window, sites, anomalous cells (most anomalous first) and the events it was built
+    from. priority is set by cluster(); to_dict() is what saved runs and the UI store.
+    """
     cid: str
     t0: pd.Timestamp
     t1: pd.Timestamp
@@ -42,6 +55,7 @@ class Case:
     priority_reason: str = ""
 
     def to_dict(self):
+        """JSON-safe form, stored in every saved run so the UI and offline tools can rebuild the case list."""
         return {"cid": self.cid, "t0": str(self.t0), "t1": str(self.t1), "sites": self.sites, "cells": self.cells,
                 "priority": self.priority, "priority_reason": self.priority_reason,
                 "events": [{"kind": e.kind, "obj": e.obj, "t0": str(e.t0), "t1": str(e.t1), "items": e.items}
@@ -99,6 +113,10 @@ def kpi_flags(store, base, start):
 
 
 def scan(store, base, start=None):
+    """Find every case in a network. The first quiet_days (7) only build baselines and open nothing. Events:
+    KPI episodes per cell (kpi_flags over kpi.DETECT), PM gaps (2+ consecutive missing ROPs per cell), and alarms that
+    last 15 min or more (not WARNING, not operator actions). cluster() turns them into cases.
+    """
     start = start or store.start + pd.Timedelta(days=store.manifest["config"].get("quiet_days", 7))
     ts = store.ts_all
     events = []
@@ -148,6 +166,7 @@ def scan(store, base, start=None):
 
 
 def _adjacent_sites(store):
+    """Site -> set of sites that are neighbours by cell relations or by the microwave chain (parent site)."""
     adj = {s: {s} for s in store.site_info.index}
     n = store.nbrs
     for a, b in zip(n.cell_id.map(store.cell_site), n.nbr_id.map(store.cell_site)):
@@ -193,6 +212,7 @@ FRONT_REPEAT = pd.Timedelta("30h")
 
 
 def _main_item(e):
+    """The item that fired in most ROPs of an event (its main anomaly); the event kind for alarms."""
     ints = {k: v for k, v in e.items.items() if isinstance(v, int)}
     return max(ints, key=ints.get) if ints else e.kind
 
@@ -226,7 +246,13 @@ def _fronts(events, order, hub):
 
 def cluster(store, events):
     """Union events that are on the same or adjacent sites and start together, or where one starts inside the other
-    on the same site, or that are site-wide PM gaps of one hub starting together (collector failure)."""
+    on the same site, or that are site-wide PM gaps of one hub starting together (collector failure).
+
+    Union-find over the events in onset order, then per group: drop one-cell KPI transients under 2 h and
+    short MINOR-only alarms, rank the cells (an alarmed or silent site outranks a busy neighbour), and set low
+    priority
+    for a one-cell KPI-only case under 4 h (user decision 2026-12-20). Area-wide fronts stay apart from local faults.
+    """
     adj = _adjacent_sites(store)
     hub = store.site_info["hub_id"].to_dict()
     n = len(events)

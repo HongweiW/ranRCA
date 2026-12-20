@@ -16,6 +16,13 @@ Three rankers are scored on the same cases:
   causes), the same knowledge the harness gives it.
 
 Metrics: top-1 / top-3 against `accept` on in-taxonomy labels; for gap labels, the share answered "NONE".
+
+Role in ranRCA: the external test of brief decision 12 (data ranRCA did not make). It reuses the harness's
+knowledge (cards, signatures, shortlist) on outside datasets, so a score here says how much of the result comes from
+the
+cards rather than from a generator that shares the cards' author. Results are in docs/external.md. Workstream C
+(focused public-data work) is deferred by the user's decision of 2026-12-20; this code is unchanged by the ranked-
+causes rebuild.
 """
 import json
 import math
@@ -39,11 +46,15 @@ MAPPINGS = Path(__file__).with_name("mappings.yaml")
 
 
 def mapping(dataset):
+    """The dataset's label -> accepted card ids map from mappings.yaml."""
     return yaml.safe_load(MAPPINGS.read_text())[dataset]
 
 
 class ExtCase:
+    """One external sample: id, the dataset's label, the accepted card ids, item states, the evidence table and context.
+    """
     def __init__(self, cid, truth, accept, states, table, context, meta=None):
+        """Keep the case fields; accept becomes a list (empty = taxonomy gap)."""
         self.id, self.truth, self.accept = cid, truth, list(accept or [])
         self.states, self.table, self.context, self.meta = states, table, context, meta or {}
 
@@ -52,6 +63,7 @@ class ExtView:
     """The minimum of harness.case.View that score_cell needs: .focus and .state(name, cell)."""
 
     def __init__(self, states):
+        """Wrap a name -> (state, info) map."""
         self.focus = ["x"]
         self._s = states
 
@@ -60,12 +72,16 @@ class ExtView:
 
 
 def signature_rank(case):
+    """Every card scored by signature against the case's states, best first (cards with a hard mismatch dropped)."""
     view = ExtView(case.states)
     rows = sorted((score_cell(c, view, "x") for c in all_cards().values()), key=lambda r: -r["score"])
     return [r for r in rows if r["score"] > -9]
 
 
 def shortlist(case, k=8, k_max=12):
+    """The card shortlist the 'cards' ranker reads: signature top k plus look-alikes and causes of the top 3, at most
+    k_max.
+    """
     rows = signature_rank(case)
     out = [r["id"] for r in rows[:k]]
     cards = all_cards()
@@ -84,6 +100,9 @@ Answer with one JSON object only:
 
 
 def _ask(case, cards_text, usage):
+    """One Nemotron call (no thinking): setting, evidence, taxonomy and optional card text in; up to 3 ranked ids and the
+    reason out.
+    """
     parts = [f"SETTING\n{case.context}", f"EVIDENCE\n{case.table}", f"TAXONOMY\n{taxonomy_text()}"]
     if cards_text:
         parts.append("CANDIDATE CARDS (interpretation knowledge for the best signature matches; the answer may still be "
@@ -95,6 +114,7 @@ def _ask(case, cards_text, usage):
 
 
 def run_case(case, modes, usage):
+    """Run the requested rankers (signature, bare, cards) on one case."""
     out = {"id": case.id, "truth": case.truth, "accept": case.accept, "meta": case.meta}
     if "signature" in modes or "cards" in modes:
         sl = shortlist(case)
@@ -111,6 +131,9 @@ def run_case(case, modes, usage):
 
 
 def score(results, modes):
+    """Top-1 / top-3 on in-taxonomy labels, the share of gap labels answered NONE, per-label scores and top picks, and
+    shortlist recall.
+    """
     rep = {}
     for m in modes:
         inn = [r for r in results if r["accept"] and m in r]
@@ -140,6 +163,7 @@ def score(results, modes):
 
 
 def run(cases, modes, jobs, out_path):
+    """Run every case in parallel, score, and write the report and results as JSON."""
     usage = llm.Usage()
     t0 = time.time()
     with ThreadPoolExecutor(jobs) as ex:
@@ -152,6 +176,7 @@ def run(cases, modes, jobs, out_path):
 
 
 def stratified(cases, per_label, seed=7):
+    """A fixed sample of at most per_label cases per label (seeded, so runs compare)."""
     rng = random.Random(seed)
     by = defaultdict(list)
     for c in cases:

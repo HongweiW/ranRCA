@@ -1,6 +1,9 @@
 """Sanity report for a generated dataset: is the baseline plausible, and is each injected incident visible?
 
 python -m generator.ranrca_gen.check data/generated/net1
+
+Role in ranRCA: a quick look before any evaluation that the generated data is plausible and every injected fault shows
+in the data (eval/generator_sanity_net1.md, net2.md). It reads raw counters, not the harness.
 """
 import json
 import sys
@@ -11,6 +14,7 @@ import pandas as pd
 
 
 def kpis(pc):
+    """A few sanity KPIs computed straight from raw pm_cell (independent of harness/kpi.py)."""
     k = pd.DataFrame({"ts": pc.ts, "cell_id": pc.cell_id})
     d = lambda a, b: np.where(b > 0, a / b, np.nan)
     k["rrc_sr"] = 100 * d(pc["RRC.ConnEstabSucc"], pc["RRC.ConnEstabAtt"])
@@ -29,6 +33,9 @@ def kpis(pc):
 
 
 def main(path):
+    """Print the Markdown report: baseline percentiles in the quiet week, then per truth instance its signal against the
+    same cells a week before, and the alarms it raised.
+    """
     p = Path(path)
     pc = pd.read_parquet(p / "pm_cell.parquet")
     fm = pd.read_parquet(p / "fm.parquet")

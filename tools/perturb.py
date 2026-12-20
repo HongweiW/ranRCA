@@ -10,6 +10,9 @@ Perturbations
   --change-drop p     remove each change-log entry with probability p (unlogged work)
   --pm-drop p         remove each cell PM row with probability p (collector loss, scattered)
   --tel-drop p        remove each telemetry row with probability p
+
+Role in ranRCA: makes the M4 robustness networks (net2-noalarm, net2-lossy) from net2, so the same truth is scored
+with worse evidence (docs/findings.md robustness table).
 """
 import argparse
 import json
@@ -21,6 +24,9 @@ import pandas as pd
 
 
 def main():
+    """Copy src to dst (without the KPI cache) and degrade FM, the change log, PM and telemetry as the flags say, with a
+    fixed seed; the manifest records the perturbation.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")

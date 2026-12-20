@@ -13,6 +13,11 @@ Scores (per mode):
   grouping precision / recall / F1 on (incident, object) pairs of the truth members; false-alarm cases whose top root
   is a fault (should be benign); tokens and seconds per case.
 Writes eval/results/<net>-<timestamp>.json and eval/results/<net>-<timestamp>.md.
+
+Role in ranRCA: the measurement behind every claim in docs/results.md and docs/findings.md. It runs the same
+detector and agent an operator would get, then compares with the generator's truth.json (which the harness never
+reads). tools/regroup.py and tools/reexplain.py import match_cases, score and report to rescore saved runs;
+tools/build_results.py and the UI read the saved .json files.
 """
 import argparse
 import json
@@ -40,6 +45,9 @@ NOT_FAULT = {i for i, (_, r) in taxonomy().items() if r.split()[0] in ("benign",
 
 
 def truth_sites(store, r):
+    """Every site a truth instance touches: its object's site, all sites of a hub or area, its members' sites and
+    any sites listed in its notes. Used to match truth to cases and duplicates to incidents.
+    """
     o = r["object_id"]
     ss = set()
     if store.site_of(o):
@@ -76,6 +84,7 @@ def match_cases(store, cases, truth):
 
 
 def group_pairs(store, members):
+    """The (incident, object) pairs of a truth instance's cascade members: what grouping is scored on."""
     out = set()
     for m in members:
         out.add((m["incident"], m["object_id"]))
@@ -83,6 +92,9 @@ def group_pairs(store, members):
 
 
 def score_groups(store, truth_rows, ans):
+    """(true positives, proposals, truth pairs) for one case. A proposal matches a truth member with the same
+    incident on the same object or its site; each proposal counts once.
+    """
     want = set()
     for r in truth_rows:
         want |= group_pairs(store, r.get("members") or [])
@@ -102,6 +114,9 @@ def score_groups(store, truth_rows, ans):
 
 
 def run_mode(store, base, cases, by_case, mode, jobs, think):
+    """Run the agent in one mode on every case (jobs in parallel; rules mode serially, it has no LLM wait), then
+    link repeat cases. An exception becomes an error result so one bad case does not stop a 1-hour run.
+    """
     agent = Agent(store, base, mode=mode, think_verdict=think)
     todo = [c for c in cases if c.cid in by_case or True]
 
@@ -128,6 +143,7 @@ def grounded(ev, summary):
 
 
 def evidence_quality(results):
+    """Share of the first cause's evidence items that are grounded (grounded()), over answers that have one."""
     n_ans = n_ev = n_ok = 0
     for r in results:
         roots = r["answer"].get("ranked_roots") or []
@@ -171,6 +187,11 @@ def score_links(store, cases, truth, prim, results):
 
 
 def score(store, cases, truth, prim, by_case, results):
+    """All scores of one mode: detection, top-1 / top-3 (faults and benign apart), top-1 or linked pair, truth
+    among shown causes, accuracy per confidence band, grouping P/R/F1, false alarms (and at normal priority),
+    duplicate
+    cases, linked cases, evidence grounding, calls, tokens and time; plus per-instance rows for the report.
+    """
     by = {r["case"]: r for r in results}
     rows = []
     for t in truth:
@@ -270,6 +291,9 @@ def score(store, cases, truth, prim, by_case, results):
 
 
 def main():
+    """Command line: run modes on a network, or --rescore / --report a saved run. Writes
+    eval/results/<net>-<time>[-<tag>].json and .md.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--net", default="data/generated/net1")
     ap.add_argument("--modes", default="rules,bare,tools,full")

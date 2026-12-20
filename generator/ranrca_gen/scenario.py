@@ -3,6 +3,13 @@
 Each mechanism changes the latent state (never counters directly), records the alarms, changes and telemetry the
 physical situation would produce, and writes a ground-truth record. Load-dependent effects (PIM) register a
 `dynamic` hook that runs once the load is known.
+
+Role in ranRCA: where the truth comes from. Each mechanism here (M2: RAN-003, RAN-016, RNX-001, PWR-001, RNX-029,
+plus the benign confounders) and in scenario_m3.py (16 more types) writes the truth.json record that eval/run_eval.py
+scores against, and the evidence the harness must find. Mechanisms follow the physics and the cascade map, not the
+cards' wording (brief decision 7).
+
+Layout: truth and booking helpers -> fault mechanisms -> benign confounders and noise -> schedule().
 """
 import math
 
@@ -12,6 +19,8 @@ ROPS_H = 4  # 15-min ROPs per hour (recomputed from cfg where it matters)
 
 
 def _truth(st, itype, role, obj, obj_type, t0, t1, members=None, **notes):
+    """Append one ground-truth record (incident, role, object, window, cascade members, mechanism notes) and return it.
+    """
     rec = dict(iid=st.new_iid(itype), incident=itype, role=role, object_id=obj, object_type=obj_type,
                start_min=st.minute(t0), end_min=st.minute(t1), members=members or [], notes=notes)
     st.truth.append(rec)
@@ -19,10 +28,13 @@ def _truth(st, itype, role, obj, obj_type, t0, t1, members=None, **notes):
 
 
 def _cells(st, idx):
+    """Cell ids of cell indices."""
     return [st.topo.cells.cell_id[i] for i in idx]
 
 
 def _free(st, busy, key, t0, t1, pad):
+    """True if nothing is booked on key (a site, an area) within pad of [t0, t1): instances do not overlap on one object.
+    """
     for a, b in busy.get(key, []):
         if t0 < b + pad and t1 > a - pad:
             return False
@@ -30,11 +42,17 @@ def _free(st, busy, key, t0, t1, pad):
 
 
 def _book(busy, key, t0, t1):
+    """Book [t0, t1) on key."""
     busy.setdefault(key, []).append((t0, t1))
 
 
 # ====================================================================== RAN-003 external UL interference
 def ran003(st, t0, t1, cell):
+    """RAN-003 external UL interference: a narrowband source (1-2 PRB groups) in front of an n78 cell, with a
+    continuous, business-hours or intermittent duty cycle; INR falls with distance to nearby cells, which become
+    members.
+    RX_HIGH_RTWP where it is strong.
+    """
     rng, cells, ph = st.rng, st.topo.cells, st.cfg.rop_min
     c0 = cells.loc[cell]
     # source in front of the cell, 0.3-1.2 km away
@@ -84,6 +102,9 @@ def ran003(st, t0, t1, cell):
 
 # ====================================================================== RAN-016 PIM on an n28 feeder
 def ran016(st, t0, t1, cell):
+    """RAN-016 PIM on an n28 feeder: interference on the low PRB groups of branch 0 (a quarter on branch 1)
+    that scales with the cell's own DL load (load-dependent hook), sometimes after a site visit.
+    """
     rng, cells = st.rng, st.topo.cells
     level = rng.uniform(9, 17)                     # INR on the faulty branch at 50 % DL load
     gshape = np.array([1.0, .6, .35, .15, 0, 0, 0, 0, 0, 0])
@@ -96,6 +117,7 @@ def ran016(st, t0, t1, cell):
         st.alarm("DOOR_OPEN", site, m, m + rng.uniform(40, 120), site=site, force=True)
 
     def hook(st, load):
+        """Runs once the DL load is known (Gen.load): adds the load-dependent PIM interference and its alarms."""
         util = load["dl_util"][t0:t1, cell]
         inr_db = level + 3 * 10 * np.log10(np.maximum(util, 0.005) / 0.5)
         lin = 10 ** (inr_db / 10) * mech[(np.arange(t0, t1) * st.cfg.rop_min) // 60]
@@ -116,6 +138,11 @@ def ran016(st, t0, t1, cell):
 
 # ====================================================================== RNX-001 sleeping cell
 def rnx001(st, t0, t1, cell):
+    """RNX-001 sleeping cell: the cell takes almost no UEs with no fault alarm, either still transmitting (HOs to it
+    fail) or with TX dropped, optionally after an upgrade or parameter change, ended by a lock/unlock, a DU restart or
+    by
+    itself.
+    """
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     variant = "tx_on" if rng.random() < .7 else "tx_off"
     trigger = rng.choice(["sw_upgrade", "param_change", "none"], p=[.3, .25, .45])
@@ -162,6 +189,7 @@ SLOPE_W = {"mimo": 700, "n78": 350, "n28": 250}
 
 
 def site_load_est(st, site, t, alive):
+    """Estimated site power draw in W at ROP t from its live cells' load (for battery discharge)."""
     cells = st.topo.cells
     w = 900.0
     for i in st.topo.site_cells[site]:
@@ -174,6 +202,11 @@ def site_load_est(st, site, t, alive):
 
 
 def pwr001(st, t0, t1, site):
+    """PWR-001 AC mains failure: generator (if any, 80 % start) or battery discharge with load shedding of the
+    capacity layer, then site off when the battery is empty, cutting PM, alarms and chained sites; boot time after
+    mains
+    returns. Members are the cascade symptoms (battery, shedding, outages).
+    """
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     si = st.site_i(site)
     srow = topo.sites.iloc[si]
@@ -268,6 +301,8 @@ def pwr001(st, t0, t1, site):
 
 # ====================================================================== RNX-029 PM data gap
 def rnx029(st, t0, t1, site):
+    """RNX-029 PM data gap (benign): PM and node counters missing for a site, a hub or a collector, with no radio impact.
+    """
     rng, topo = st.rng, st.topo
     variant = rng.choice(["mgmt_link", "collector", "file"], p=[.4, .35, .25])
     si = st.site_i(site)
@@ -291,6 +326,9 @@ def rnx029(st, t0, t1, site):
 
 # ====================================================================== confounders
 def rnx025(st, t0, t1, cell):
+    """RNX-025 special event (benign): a demand surge with more UL on a cell and its neighbours for a few evening hours,
+    logged as an external event.
+    """
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     cl = [cell] + [int(k) for k in np.argsort(-topo.W[cell])[:int(rng.integers(3, 6))] if topo.W[cell, k] > 0]
     m = rng.uniform(2.5, 5.0)
@@ -311,6 +349,9 @@ def rnx025(st, t0, t1, cell):
 
 
 def svc004(st, t0, t1, site):
+    """SVC-004 planned maintenance (process): a night window with a planned upgrade (DU restart), cell locks or a site
+    visit.
+    """
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     si = st.site_i(site)
     du = topo.sites.du_id[si]
@@ -344,6 +385,7 @@ def svc004(st, t0, t1, site):
 
 
 def rnx030(st, t0, t1, hub):
+    """RNX-030 rain over a hub area (benign): a small DL SINR loss on the area's cells, logged as weather."""
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     peak = rng.uniform(5, 30)
     x = np.linspace(-1.6, 1.6, t1 - t0)
@@ -365,6 +407,7 @@ PARAMS = ["a3-Offset 3 -> 2 dB", "timeToTrigger 320 -> 256 ms", "p0-NominalPUSCH
 
 
 def benign_change(st, t, cell):
+    """A harmless parameter change, SON action or neighbour change (change-log noise the agent must not blame)."""
     rng, cells = st.rng, st.topo.cells
     kind = rng.choice(["PARAM_CHANGE", "SON_ACTION", "NEIGHBOUR_CHANGE"], p=[.6, .25, .15])
     detail = {"PARAM_CHANGE": rng.choice(PARAMS), "SON_ACTION": rng.choice(["MLB offset +1 dB", "ANR added relation", "CCO tilt hold"]),
@@ -378,6 +421,7 @@ NOISE = [("RU_VSWR_MINOR", "ru", 2, 6), ("FH_LATE_PACKETS", "ru", 3, 12), ("RX_H
 
 
 def alarm_noise(st, t, cell):
+    """A short random alarm (VSWR minor, late FH packets, CRC errors...): FM noise without a fault."""
     rng, topo, cells = st.rng, st.topo, st.topo.cells
     name, kind, lo, hi = NOISE[int(rng.integers(len(NOISE)))]
     c = cells.loc[cell]
@@ -390,6 +434,7 @@ def alarm_noise(st, t, cell):
 
 
 def site_visit(st, t, site):
+    """A routine site visit: a change-log entry and a door-open alarm, no fault."""
     rng = st.rng
     m = st.minute(t) + rng.uniform(0, 60)
     dur = rng.uniform(40, 180)
@@ -399,6 +444,11 @@ def site_visit(st, t, site):
 
 # ====================================================================== scheduler
 def schedule(st):
+    """Place every incident and confounder of the config in time and space: no injected incident in the quiet
+    days, at most one instance per object at a time (4 h apart), mechanism-specific object pools (GNSS sites, vRAN
+    sites,
+    fiber or microwave sites, hubs...) and hours. Also writes the background ducting forecast of every hub.
+    """
     cfg, rng, topo, cells = st.cfg, st.rng, st.topo, st.topo.cells
     R = cfg.rops_per_day
     rh = R // 24
@@ -407,6 +457,9 @@ def schedule(st):
     busy = {}
 
     def place(n, dur_h, key_of, choose, hours=None, tries=200):
+        """Draw n (start, end, object) placements with durations in hours, optionally starting within given hours of a
+        day, avoiding booked objects.
+        """
         out = []
         for _ in range(n):
             for _ in range(tries):
