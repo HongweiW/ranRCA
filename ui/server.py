@@ -118,7 +118,8 @@ class Net:
         d = self.cases()[cid]
         evs = [detect.Event(e["kind"], e["obj"], self.store.site_of(e["obj"]) or e["obj"], pd.Timestamp(e["t0"]),
                             pd.Timestamp(e["t1"]), e["items"]) for e in d["events"]]
-        return detect.Case(d["cid"], pd.Timestamp(d["t0"]), pd.Timestamp(d["t1"]), d["sites"], d["cells"], evs)
+        return detect.Case(d["cid"], pd.Timestamp(d["t0"]), pd.Timestamp(d["t1"]), d["sites"], d["cells"], evs,
+                           d.get("priority", "normal"), d.get("priority_reason", ""))
 
     def truth_of_case(self, cid):
         m = self.match()
