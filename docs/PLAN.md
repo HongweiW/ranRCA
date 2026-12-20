@@ -66,6 +66,17 @@
 - [x] Final report: docs/findings.md and docs/results.md (results artifact "ranRCA results"); review artifact
   updated with the fixed cards
 
+## After the review (2026-12-20)
+The user answered the 5 review questions (docs/findings.md) and set the order: A, then B; C later.
+- [x] A. Ranked causes with confidence: 3-5 causes per case, bands by plain rules (high / medium / low / unlikely)
+  whose claims match what they scored, data fit, against, not certain, next check, an assessment per case (clear,
+  linked pair, cause with consequence, open, benign). harness/explain.py; explain runs after grouping.
+- [x] B. Linked duplicate cases (harness/linking.py), low-priority one-cell blips of 2-4 h (harness/detect.py),
+  ducting light co-victims in truth and in the grouping tool (card `severity_item`). Light labels do not fire yet
+  (findings, section B).
+- [x] Ranked runs on net1, net2, net3-quiet, net2-lossy, net2-noalarm (eval/run_ranked.sh); UI and explainer updated.
+- [ ] C. Telemetry-triggered cases and public datasets: deferred; the user will do focused work on public data.
+
 ## Backlog: external validation (from the landscape study, 2026-12-19)
 Full study in docs/landscape.md. The user wants to come back to this, especially to the public datasets for testing
 ranRCA on data its own generator did not produce.

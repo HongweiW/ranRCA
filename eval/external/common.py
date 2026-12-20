@@ -17,10 +17,10 @@ Three rankers are scored on the same cases:
 
 Metrics: top-1 / top-3 against `accept` on in-taxonomy labels; for gap labels, the share answered "NONE".
 
-Role in ranRCA: the external test of brief decision 12 (data ranRCA did not make). It reuses the harness's
+Role in ranRCA: the external test of brief decision 7 (public datasets as external anchors). It reuses the harness's
 knowledge (cards, signatures, shortlist) on outside datasets, so a score here says how much of the result comes from
 the
-cards rather than from a generator that shares the cards' author. Results are in docs/external.md. Workstream C
+cards rather than from a generator that shares the cards' author. Results are in docs/external_validation.md. Workstream C
 (focused public-data work) is deferred by the user's decision of 2026-12-20; this code is unchanged by the ranked-
 causes rebuild.
 """

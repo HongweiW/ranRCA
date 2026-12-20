@@ -27,7 +27,7 @@ confusability map.
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Output | Ranked probable causes with data evidence. Cascade symptoms are grouped under their root incident. |
+| 1 | Output | Ranked probable causes with data evidence. Cascade symptoms are grouped under their root incident. Since 2026-12-20: no forced single root; the top 3-5 causes, each with a confidence band, the reasons, what is not certain and the next check; two causes that fit together are shown as a linked pair; duplicate cases are linked, not merged. |
 | 2 | Spatial scope | Same cell/site plus first-tier neighbours (neighbour relation list; traffic and handovers move to neighbours when a cell fails). Cross-cell localisation (searching the whole network for the root) is deferred. |
 | 3 | Incident scope | RAN SOPs (25) plus infrastructure: power, environment, backhaul/transport, compute/vRAN. Core and signaling are deferred. |
 | 4 | Inputs | PM counters, FM alarms, CM/change log, infrastructure telemetry. The evaluation includes missing or late alarms. |

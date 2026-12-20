@@ -81,11 +81,13 @@ when merging.
 
 - **Coincident faults.** Two incidents in one case (net2 has several by chance) get one top-1, and groups are
   proposed only for the top root. This explains most of net2's grouping gap and the benign misses there.
+  Since 2026-12-20 the answer lists several causes and shows linked pairs (section A), so a second fault can
+  appear, but grouping still follows the first cause.
 - **Weak types on net2:** RNX-008 (PA degradation: a power drop with little traffic effect, often outranked by
   RAN-017) and RNX-027 (cell stuck in energy saving, confused with RNX-001 sleeping cell). CMP-008 is ranked
   second behind RNX-018.
 - **Duplicate cases:** a long incident can open a second case (ducting on a second night, a late alarm). They are
-  scored apart; a de-duplication step that attaches them to the open case would remove them.
+  scored apart. Since 2026-12-20 they are shown as linked to the open case (section B), not merged.
 - **Truth is the generator's.** The generator never reads the cards, but one person wrote both. The fixes above are
   where the evaluation caught a mismatch. The oCUDU anchor (docs/integration.md) is the one link to real counters
   so far.
@@ -149,12 +151,77 @@ The rescored runs are saved under their tags with `regrouped_from` naming the mo
 Still short of 0.8 on net2. Most remaining wrong groups are ducting cells the generator hit by 4-10 dB: they carry the
 RNX-002 signature in full, but truth lists only cells hit above 10 dB (question 5).
 
-## Questions for the user's review
+## Questions for the user's review (answered 2026-12-20)
 
-1. RNX-018 vs CMP-008: is "a co-scheduled workload starves the DU" CMP-008 as root (our cascade map), or would your
-   NOC open it as RNX-018?
-2. Duplicate tickets: attach them to the open incident automatically, or show them as linked?
-3. Should a one-cell KPI blip of 2-3 h with no alarm open a case at all (net1's two remaining false alarms)?
-4. Apply the oCUDU drop-in to the demo repository (docs/integration.md), or keep ranRCA standalone for now?
-5. Ducting truth lists only cells hit above 10 dB; cells hit by 4-10 dB carry the same signature and the grouping
-   tool reports them. Should a NOC group them with the ducting incident (then the truth should list them), or not?
+1. RNX-018 vs CMP-008. **Answer:** don't force one root. The output is now the top causes, each with a confidence
+   band, the reasons for it, the evidence against it and what is not certain; two causes that fit together are shown
+   as a linked pair. (Workstream A below.)
+2. Duplicate tickets. **Answer:** show them as linked to the open incident, not merged.
+3. A one-cell KPI blip of 2-4 h with no alarm. **Answer:** open it, at low priority.
+4. oCUDU drop-in. **Answer:** keep ranRCA standalone for now; the demo repository is not touched.
+5. Ducting cells hit by 4-10 dB. **Answer:** group them under the incident, marked as lightly affected; truth now
+   lists them with severity "light".
+
+Telemetry-triggered cases and the public datasets (workstream C) are deferred: the user will do a focused piece of
+work on public data later.
+
+## A. Ranked causes with confidence (2026-12-20)
+
+The agent no longer has to pick one root. It lists 3-5 causes (`ANSWER_SPEC` in harness/agent.py), and
+harness/explain.py grades each one after grouping:
+
+- **Band by plain rules, not the model's own number.** On the old saved answers the model's 0.7-0.9 confidences were
+  right 9 times in 76, so the band uses rank, lead over the next cause and the signature rank:
+  high = rank 1, model confidence ≥ 0.9, lead ≥ 0.2 and a top-2 signature match; medium = any other rank 1;
+  low = rank 2 with a top-2 signature match or confidence ≥ 0.9; unlikely = the rest.
+- **What each band claims is what it scored** on the ranked runs (net1 + net2):
+
+  | band | net1 | net2 | claim shown to the user |
+  |---|---|---|---|
+  | high | 19/20 | 24/24 | more than 9 in 10 |
+  | medium | 12/14 | 28/33 | about 4 in 5 |
+  | low | 2/22 | 6/27 | about 1 in 5 |
+  | unlikely | 1/51 | 4/96 | under 1 in 20 |
+
+- **Data fit, reasons, against, not certain, next check** per cause; the shown list is high + medium + low.
+- **Assessment** per case: clear, linked pair (two root causes joined by a cascade link), cause with consequence (the
+  downstream cause is already grouped as a symptom), open, or benign. On net2: open 27, clear 25, benign 6, linked
+  pair 6, cause with consequence 2.
+
+Results of the ranked runs (eval/results/*-ranked*.json, docs/results.md):
+
+| network | top-1 | top-1 or pair | top-3 | truth shown | causes shown per case | grouping F1 |
+|---|---|---|---|---|---|---|
+| net1 | 1.00 | 1.00 | 1.00 | 1.00 | 1.44 | 0.78 |
+| net2 | 0.825 | 0.825 | 0.93 | 0.895 | | 0.76 |
+| net3 quiet | benign 1.00 | | | | | 0.96 |
+%%LOSSY%%
+
+net2's top-1 is 0.825 against 0.79 in the last single-root run; the gain is from the answer format and the
+explain-after-grouping fix, not from new knowledge. Misses at top-1 include TRN-001 (two cases), RNX-008 (two),
+RAN-016, CMP-008, RNX-027, RNX-002, RAN-012 and RAN-005.
+
+Fixes made while building it:
+
+- The first pair rule called PWR-001 and its own PWR-003 symptom a pair. A pair now needs both causes in the root
+  role, and when the downstream one is already grouped the case is "cause with consequence".
+- Site-level roots (GPS loss, DU fault) lost their best cell's outage as a symptom because the grouping tool marked
+  the root's cell as taken. It now does that only for roots whose scope is a victim scope (harness/grouping.py).
+
+## B. Ducting light co-victims, linked duplicates, low-priority blips (2026-12-20)
+
+- **Linked duplicates** (harness/linking.py): a case whose first fault cause is one of an earlier case's shown causes,
+  on a shared site (or the same hub area for area-wide causes) and starting within 24 h of that case's end, is shown
+  as linked to it. Benign and process causes are not linked (two unrelated data gaps linked on net1 before that rule).
+  net2: 9 links, 9 right, 6 of the 7 duplicate cases found; net1: 2 of 2 right, 1 of 2 duplicates found.
+- **Low priority** (harness/detect.py): a one-cell case with KPI deviations only, lasting under 4 h, opens at low
+  priority (under 2 h it is still dropped). It catches net1's two remaining false alarms and one on net2 no-alarm;
+  no case that has truth gets low priority. False alarms at normal priority: 0 on every network.
+- **Ducting light co-victims**: the generator's truth now lists cells hit by 4-10 dB as co-victims with severity
+  "light" (RNG draws unchanged, so every data file is identical; only truth changed). The grouping tool marks a
+  co-victim light when the card's `severity_item` (RNX-002: VS.UL.IoTGP, strong above a 10 dB rise) is below the bar.
+  With the new truth, grouping on net2 went from 0.585 to 0.77 on the same answers.
+- **Limitation, left as is:** no cell is marked light yet. The light cells are injected at 9.1-9.8 dB but read about
+  10.5-11 dB rise in the guard period, because the load noise rise adds to them. Lowering the bar to make them match
+  truth would be tuning to the generator, so the threshold stays at the card's physical value. The groups are right;
+  only the light/strong label is off.

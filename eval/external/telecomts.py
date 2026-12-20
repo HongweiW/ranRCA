@@ -9,7 +9,7 @@ Usage:
   .venv/bin/python eval/external/telecomts.py --per-label 20 --modes signature,bare,cards --jobs 4
 
 Role in ranRCA: the external test that reaches the cards: TelecomTS anomalies are mapped to ranRCA item states and
-ranked by the signature, bare-model and cards rankers in common.py (docs/external.md).
+ranked by the signature, bare-model and cards rankers in common.py (docs/external_validation.md).
 """
 import argparse
 import json

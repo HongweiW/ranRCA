@@ -14,7 +14,7 @@ Usage:
   .venv/bin/python eval/external/huawei_alarm.py localise
 
 Role in ranRCA: a real-data anchor for the generator's alarm noise and for the grouping idea (root comes first and
-explains its co-victims). Findings are in docs/external.md; nothing in the harness depends on it.
+explains its co-victims). Findings are in docs/external_validation.md; nothing in the harness depends on it.
 """
 import ast
 import json
