@@ -33,5 +33,5 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m generator.ranrca_gen --out data/generated/net2 --seed 11 --preset wide    # M3 wide
 # local model: vLLM serving Nemotron at http://localhost:8000/v1 as "nemotron" (RANRCA_LLM_URL / RANRCA_LLM_MODEL)
 PYTHONPATH=. .venv/bin/python eval/run_eval.py --net data/generated/net1 --modes rules,full
-PYTHONPATH=. .venv/bin/python ui/server.py      # verification UI on http://127.0.0.1:8765
+./start_ui.sh                                  # verification UI on http://127.0.0.1:8765 (or: PYTHONPATH=. .venv/bin/python ui/server.py)
 ```
