@@ -62,7 +62,10 @@ def main():
             out["cases"] = extra["cases"]
             stem += f" + {estem}"
         have[tag] = out
-        L += [f"## {title}", "", f"Run `{stem}`, {len(out['cases'])} detected cases.", "", head]
+        rg = out.get("regrouped_from") or (extra or {}).get("regrouped_from")
+        note = (f" Groups recomputed with the current grouping tool on the answers of `{rg}` (tools/regroup.py; the "
+                f"roots are the model's, unchanged).") if rg else ""
+        L += [f"## {title}", "", f"Run `{stem}`, {len(out['cases'])} detected cases.{note}", "", head]
         for m in sorted(out["modes"], key=lambda m: MODE_ORDER.index(m) if m in MODE_ORDER else 9):
             sc = out["modes"][m]["score"]
             L.append(row(m, sc))

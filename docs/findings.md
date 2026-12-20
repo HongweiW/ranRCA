@@ -7,17 +7,17 @@ changed along the way and why, and what is still open.
 
 | Target | net1 (slice, 5 fault types) | net2 (wide, 21 incident types) |
 |---|---|---|
-| Fault top-3 ≥ 85 % | 100 % | 93 % |
+| Fault top-3 ≥ 85 % | 100 % | 91 % |
 | Fault top-1 ≥ 65 % | 100 % | 79 % |
-| Grouping F1 ≥ 0.8 | 0.80 | 0.57 in the run; 0.68 with the current grouping tool, rescored offline (missed) |
+| Grouping F1 ≥ 0.8 | 0.80 | 0.70 (missed; 0.57 before the grouping changes below) |
 | False alarms | 2 cases called fault (one-cell KPI blips of 2-3.5 h) | 0, plus 9 duplicate cases of real incidents |
-| Cost per incident | 2.1 LLM calls, about 34k tokens, about 5 min wall with 8 in parallel on one GH200 | 2.3 calls, about 41k tokens |
+| Cost per incident | 2.1 LLM calls, about 34k tokens, about 5 min wall with 8 in parallel on one GH200 | 2.2 calls, about 40k tokens |
 
 Robustness on net2 (full mode):
 
 | Variant | Detected faults | Top-1 | Top-3 |
 |---|---|---|---|
-| clean | 57/58 | 79 % | 93 % |
+| clean | 57/58 | 79 % | 91 % |
 | no FM at all | 47/58 | 60 % | 70 % |
 | lossy: 40 % alarms dropped, the rest up to 30 min late, half the change log missing, 3 % PM and 5 % telemetry rows lost | 54/58 | 65 % | 80 % |
 | quiet network (no faults; 19 benign or process events) | – | benign named 100 % | 0 false alarms |
@@ -113,7 +113,7 @@ when merging.
   group into the answer (`tools/regroup.py`-style rescoring of the saved runs) adds about 25 wrong groups per right one:
   F1 falls from 0.57 to 0.37 on net2 and from 0.80 to 0.48 on net1. The answer keeps the tool's groups only.
 
-## Grouping tool changes (2026-12-19, measured offline on the saved runs with tools/regroup.py)
+## Grouping tool changes (2026-12-19/20, measured on the saved answers with tools/regroup.py)
 
 Grouping depends only on the top root, so a grouping change is scored on the saved answers without the model. Where
 net2's misses were: ducting (RNX-002) co-victims outside the detector's cells, site outages cascaded from a transport
@@ -130,13 +130,21 @@ cut, event-crowd cells.
    rule: with the run rule there, unrelated PM collection gaps merged into a case outranked the real root (net2 C017
    RAN-004, C060 RNX-007, rules mode).
 
-| Saved run (full mode) | before | after |
+4. **The second root's co-victims.** A case can hold two concurrent incidents, and which one the model ranks first
+   varies from run to run: net2 C040 (a sector outage and ducting over 20 cells) was ranked ducting-first in one run
+   and outage-first in the next, and grouping fell from 0.68 to 0.585 on that alone. The strong co-victims (signature
+   score ≥ 1.5) of a second root that is not in the first root's causes or effects are now grouped too
+   (`grouping.propose_case`).
+
+| Run (full mode, answers of the latest model run) | before | after |
 |---|---|---|
-| net2 | 0.57 | 0.68 (P 0.63, R 0.73) |
+| net2 (m3-final run, 2026-12-20) | 0.585 | 0.70 (P 0.64, R 0.78) |
 | net2 lossy | 0.70 | 0.72 |
-| net2 no alarms | 0.69 | 0.70 |
+| net2 no alarms | 0.69 | 0.73 |
 | net1 | 0.80 | 0.80 |
 | net3 quiet | 0.96 | 0.96 |
+
+The rescored runs are saved under their tags with `regrouped_from` naming the model run (results.md says so).
 
 Still short of 0.8 on net2. Most remaining wrong groups are ducting cells the generator hit by 4-10 dB: they carry the
 RNX-002 signature in full, but truth lists only cells hit above 10 dB (question 5).

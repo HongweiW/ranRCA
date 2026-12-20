@@ -6,7 +6,7 @@ Fault top-1 / top-3: share of detected fault roots whose incident id is first / 
 
 ## net1: vertical slice (5 fault types + confounders)
 
-Run `net1-20261219-153543-m2 + net1-20261219-232010-m2-full`, 36 detected cases.
+Run `net1-20261219-153543-m2 + net1-20261220-012209-m2-full`, 36 detected cases. Groups recomputed with the current grouping tool on the answers of `net1-20261219-232010-m2-full` (tools/regroup.py; the roots are the model's, unchanged).
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -18,12 +18,12 @@ Run `net1-20261219-153543-m2 + net1-20261219-232010-m2-full`, 36 detected cases.
 
 ## net2: wide (21 incident types)
 
-Run `net2-20261219-191740-m3`, 66 detected cases.
+Run `net2-20261220-011856-m3`, 66 detected cases. Groups recomputed with the current grouping tool on the answers of `net2-20261220-010929-m3-final (full) + net2-20261219-191740-m3 (rules)` (tools/regroup.py; the roots are the model's, unchanged).
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| rules | 53 % | 84 % | 57/58 | 25 % | 83 % | 0.4 | 1/1 | 8 | – | 0.0 | 0 | 1.5 |
-| full | 79 % | 93 % | 57/58 | 42 % | 75 % | 0.57 | 0/0 | 9 | 100 % | 2.3 | 40,734 | 375.3 |
+| rules | 53 % | 84 % | 57/58 | 25 % | 83 % | 0.542 | 1/1 | 8 | – | 0.0 | 0 | 1.5 |
+| full | 79 % | 91 % | 57/58 | 42 % | 83 % | 0.701 | 0/0 | 9 | 100 % | 2.2 | 39,696 | 369.3 |
 
 ## net2: wide, LLM without the harness
 
@@ -36,25 +36,25 @@ Run `net2-20261219-225401-m3-ablation`, 66 detected cases.
 
 ## net2 without any alarms
 
-Run `net2-noalarm-20261219-200250-m4-noalarm`, 50 detected cases.
+Run `net2-noalarm-20261220-012130-m4-noalarm`, 50 detected cases. Groups recomputed with the current grouping tool on the answers of `net2-noalarm-20261219-200250-m4-noalarm` (tools/regroup.py; the roots are the model's, unchanged).
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| rules | 36 % | 66 % | 47/58 | 25 % | 67 % | 0.48 | 3/3 | 3 | – | 0.0 | 0 | 1.7 |
-| full | 60 % | 70 % | 47/58 | 50 % | 75 % | 0.687 | 2/2 | 4 | 100 % | 2.4 | 44,311 | 394.0 |
+| rules | 36 % | 66 % | 47/58 | 25 % | 67 % | 0.495 | 3/3 | 3 | – | 0.0 | 0 | 1.7 |
+| full | 60 % | 70 % | 47/58 | 50 % | 75 % | 0.734 | 2/2 | 4 | 100 % | 2.4 | 44,311 | 394.0 |
 
 ## net2 with lossy evidence
 
-Run `net2-lossy-20261219-210909-m4-lossy`, 67 detected cases.
+Run `net2-lossy-20261220-012051-m4-lossy`, 67 detected cases. Groups recomputed with the current grouping tool on the answers of `net2-lossy-20261219-210909-m4-lossy` (tools/regroup.py; the roots are the model's, unchanged).
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| rules | 50 % | 78 % | 54/58 | 23 % | 69 % | 0.509 | 7/8 | 5 | – | 0.0 | 0 | 1.5 |
-| full | 65 % | 80 % | 54/58 | 54 % | 77 % | 0.696 | 2/7 | 6 | 100 % | 2.1 | 35,409 | 331.3 |
+| rules | 50 % | 78 % | 54/58 | 23 % | 69 % | 0.521 | 7/8 | 5 | – | 0.0 | 0 | 1.5 |
+| full | 65 % | 80 % | 54/58 | 54 % | 77 % | 0.72 | 2/7 | 6 | 100 % | 2.1 | 35,409 | 331.3 |
 
 ## net3: no faults (false-alarm test)
 
-Run `net3-quiet-20261219-211813-m4-quiet`, 7 detected cases.
+Run `net3-quiet-20261220-012139-m4-quiet`, 7 detected cases. Groups recomputed with the current grouping tool on the answers of `net3-quiet-20261219-211813-m4-quiet` (tools/regroup.py; the roots are the model's, unchanged).
 
 | mode | fault top-1 | fault top-3 | detected | benign top-1 | benign top-3 | grouping F1 | false alarms called fault | duplicate cases | evidence grounded | LLM calls / case | tokens / case | s / case |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -69,20 +69,20 @@ Run `net3-quiet-20261219-211813-m4-quiet`, 7 detected cases.
 | ENV-002 | 3 | 0 / 3 of 3 | 3 / 3 of 3 | 3 / 3 of 3 | 3 / 3 of 3 |
 | PWR-001 | 3 | 1 / 2 of 3 | 3 / 3 of 3 | 3 / 3 of 3 | 2 / 3 of 3 |
 | PWR-002 | 3 | 2 / 3 of 3 | 3 / 3 of 3 | 2 / 3 of 3 | 2 / 3 of 3 |
-| RAN-002 | 3 | 2 / 3 of 3 | 2 / 3 of 3 | 0 / 0 of 3 | 3 / 3 of 3 |
+| RAN-002 | 3 | 2 / 3 of 3 | 3 / 3 of 3 | 0 / 0 of 3 | 3 / 3 of 3 |
 | RAN-003 | 3 | 3 / 3 of 3 | 3 / 3 of 3 | 2 / 2 of 3 | 3 / 3 of 3 |
 | RAN-004 | 3 | 1 / 3 of 3 | 3 / 3 of 3 | 0 / 0 of 3 | 3 / 3 of 3 |
-| RAN-005 | 2 | 1 / 2 of 2 | 1 / 2 of 2 | 0 / 0 of 2 | 1 / 1 of 2 |
+| RAN-005 | 2 | 1 / 2 of 2 | 0 / 1 of 2 | 0 / 0 of 2 | 1 / 1 of 2 |
 | RAN-007 | 3 | 3 / 3 of 3 | 3 / 3 of 3 | 3 / 3 of 3 | 3 / 3 of 3 |
-| RAN-010 | 3 | 2 / 3 of 3 | 2 / 2 of 3 | 1 / 1 of 3 | 3 / 3 of 3 |
+| RAN-010 | 3 | 2 / 3 of 3 | 3 / 3 of 3 | 1 / 1 of 3 | 3 / 3 of 3 |
 | RAN-012 | 3 | 0 / 0 of 3 | 2 / 3 of 3 | 1 / 2 of 3 | 2 / 3 of 3 |
 | RAN-016 | 3 | 2 / 2 of 3 | 2 / 2 of 3 | 0 / 0 of 3 | 2 / 2 of 3 |
 | RNX-001 | 3 | 3 / 3 of 3 | 3 / 3 of 3 | 0 / 0 of 3 | 3 / 3 of 3 |
-| RNX-002 | 2 | 2 / 2 of 2 | 2 / 2 of 2 | 1 / 1 of 2 | 1 / 2 of 2 |
+| RNX-002 | 2 | 2 / 2 of 2 | 1 / 2 of 2 | 1 / 1 of 2 | 1 / 2 of 2 |
 | RNX-007 | 3 | 2 / 2 of 2 | 2 / 2 of 2 | 2 / 2 of 2 | 2 / 2 of 2 |
 | RNX-008 | 3 | 0 / 1 of 3 | 1 / 2 of 3 | 1 / 2 of 3 | 1 / 2 of 3 |
-| RNX-018 | 2 | 1 / 2 of 2 | 2 / 2 of 2 | 0 / 1 of 2 | 1 / 2 of 2 |
-| RNX-027 | 3 | 0 / 2 of 3 | 1 / 2 of 3 | 1 / 1 of 3 | 2 / 2 of 3 |
-| RNX-031 | 3 | 2 / 3 of 3 | 2 / 3 of 3 | 0 / 2 of 3 | 3 / 3 of 3 |
-| TRN-001 | 3 | 1 / 2 of 3 | 2 / 3 of 3 | 1 / 3 of 3 | 2 / 3 of 3 |
+| RNX-018 | 2 | 1 / 2 of 2 | 1 / 2 of 2 | 0 / 1 of 2 | 1 / 2 of 2 |
+| RNX-027 | 3 | 0 / 2 of 3 | 2 / 2 of 3 | 1 / 1 of 3 | 2 / 2 of 3 |
+| RNX-031 | 3 | 2 / 3 of 3 | 3 / 3 of 3 | 0 / 2 of 3 | 3 / 3 of 3 |
+| TRN-001 | 3 | 1 / 2 of 3 | 1 / 2 of 3 | 1 / 3 of 3 | 2 / 3 of 3 |
 | TRN-002 | 3 | 2 / 3 of 3 | 3 / 3 of 3 | 2 / 2 of 3 | 3 / 3 of 3 |

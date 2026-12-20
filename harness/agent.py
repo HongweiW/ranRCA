@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import llm
 from .case import CaseView
-from .grouping import propose
+from .grouping import propose_case
 from .cards import all_cards, taxonomy, taxonomy_text
 from .shortlist import shortlist
 
@@ -364,12 +364,12 @@ class Agent:
 
     @staticmethod
     def _add_groups(ans, view):
-        """Grouping tool (harness.grouping): add the cascade members of the top root that the model did not list.
-        The model's own groups stay; one group per object, the model's first."""
+        """Grouping tool (harness.grouping.propose_case): the cascade of the top root, plus the strong co-victims of a
+        separate second root. The answer's groups are these; the model's own are kept for the record."""
         top = ans["ranked_roots"][0]["incident"] if ans["ranked_roots"] else None
         if not top or not hasattr(view, "case"):
             return
-        props = propose(view, top)
+        props = propose_case(view, [r["incident"] for r in ans["ranked_roots"] if not r.get("padded")][:2])
         # cascade gate on the model's own groups: the incident must be the root or one of its effects (cascade map),
         # on the root's site or a site the grouping tool found
         s = view.s

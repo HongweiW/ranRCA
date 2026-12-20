@@ -98,3 +98,23 @@ def propose(view, root, min_score=MIN_SCORE, max_out=48):
     for sc, eff, where in sorted(cand, reverse=True):
         add(eff, where, "symptom", sc)
     return out[:max_out]
+
+
+SECOND_ROOT_MIN = 1.5
+
+
+def propose_case(view, roots):
+    """propose() for the first root, plus the co-victims of the second root when it is a separate incident (not in the
+    first root's causes or effects) and they match strongly. A case can hold two concurrent incidents; which one the
+    model ranks first varies run to run (net2 C040: a sector outage and ducting over 20 cells, ranked either way)."""
+    if not roots:
+        return []
+    out = propose(view, roots[0])
+    cards = all_cards()
+    if len(roots) > 1 and roots[0] in cards and roots[1] in cards:
+        c1 = cards[roots[0]].meta
+        if roots[1] not in set((c1.get("effects") or []) + (c1.get("causes") or [])):
+            have = {g["where"] for g in out}
+            out += [{**g, "role": "co-victim (second root)"} for g in propose(view, roots[1])
+                    if g["role"] == "co-victim" and g["where"] not in have and g["signature_score"] >= SECOND_ROOT_MIN]
+    return out

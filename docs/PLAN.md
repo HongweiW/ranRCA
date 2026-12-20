@@ -44,6 +44,8 @@
 - [x] Grouping tool after the UI review (2026-12-19): area-wide causes grow over neighbours, co-victims need the
   card's lead item, an outage-long counter gap counts in the grouping view only. net2 grouping 0.57 -> 0.68 on the
   saved answers (tools/regroup.py). Merging the model's gate-kept groups was measured and rejected (0.57 -> 0.37).
+- [x] Grouping: co-victims of a separate second root (2026-12-20). Final net2 run (m3-final): 79/91 %, 0 false alarms,
+  grouping 0.585 in the run, 0.70 with the final grouping tool on its answers. Target 0.8 still missed (question 5).
 - [x] Reasoning budget (2026-12-20): the 12k-token cap overran on 58/66 net2 cases. Measured on net2 full: as is
   79/93 % at 40.7k tokens/case; reasoning off 68/86 % at 12.6k; 20k cap with overruns retried without reasoning
   67/84 % at 33.2k (43 of 68 reasoning calls still overran). Kept as is: the retry with reasoning on and "answer with
