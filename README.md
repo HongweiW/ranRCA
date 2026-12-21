@@ -37,4 +37,5 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 # local model: vLLM serving Nemotron at http://localhost:8000/v1 as "nemotron" (RANRCA_LLM_URL / RANRCA_LLM_MODEL)
 PYTHONPATH=. .venv/bin/python eval/run_eval.py --net data/generated/net1 --modes rules,full
 ./start_ui.sh                                  # verification UI on http://127.0.0.1:8765 (or: PYTHONPATH=. .venv/bin/python ui/server.py)
+PYTHONPATH=. .venv/bin/python tools/export_ui_snapshot.py   # offline copy: docs/explainer/ui-snapshot.html, opens with no server
 ```

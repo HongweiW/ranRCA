@@ -18,3 +18,4 @@ Suggested reading order: brief → `PLAN.md` → `harness.md` → `results.md` �
 | `ui.md` | The verification UI: pages and how to start it | How to check results case by case |
 | `landscape.md` | Study of public RAN RCA projects and datasets (2026-12-19) | What exists around ranRCA and what was worth taking from it |
 | `explainer/index.html` | "How ranRCA finds a network fault": a visual, non-technical walk through one diagnosis | For explaining ranRCA to people who will not read the code |
+| `explainer/ui-snapshot.html` | The verification UI as one offline file: overview, scores, case list, ~95 example cases with their charts, messages and grouping, components with code, cards. Written by `tools/export_ui_snapshot.py` | The detailed explainer: open it from disk, no server; the explainer's case links into it |

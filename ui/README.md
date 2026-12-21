@@ -13,6 +13,10 @@ HOST=0.0.0.0 ./start_ui.sh    # reachable from other machines
 It reads the generated networks in `data/generated/` and the saved runs in `eval/results/`. A live run of the agent
 on one case calls the local LLM (`RANRCA_LLM_URL`) and is saved in `eval/results/live/<net>/`.
 
+Offline copy: `PYTHONPATH=. .venv/bin/python tools/export_ui_snapshot.py` writes `docs/explainer/ui-snapshot.html`, one
+file with the pages' data embedded (example cases only, live runs off). `app.js` reads the embedded data when
+`window.RANRCA_SNAPSHOT` is set, instead of calling the API.
+
 | File | What it does | Its purpose in ranRCA |
 |---|---|---|
 | `server.py` | Standard-library HTTP server: a JSON API over networks, saved runs, cards and the live agent; serves `static/` | The back end. The harness does all the work; the server only loads and reshapes it for the page |

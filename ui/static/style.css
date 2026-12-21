@@ -149,3 +149,9 @@ details.msg .role { font-size: 11px; text-transform: uppercase; letter-spacing: 
 .assess.k-linked-pair { border-left-color: var(--warn); }
 .assess.k-open { border-left-color: var(--bad); }
 .assess.k-benign { border-left-color: var(--ok); }
+
+/* offline snapshot (tools/export_ui_snapshot.py) */
+.snapbar { background: #fff4d6; color: #5a4300; border-bottom: 1px solid #e8d49a; padding: 6px 20px; font-size: 13px; }
+.snapbar code { background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 3px; }
+tr.off { opacity: .45; }
+.snapdot { color: #1d6fd8; font-size: 10px; }

@@ -6,7 +6,21 @@ const MODE_NOTE = {rules: 'signature shortlist, no LLM', bare: 'LLM + taxonomy o
   full: 'tools + gates + grouping (the harness)', board: 'one LLM call per candidate (M2 design)'};
 const state = {net: localStorage.getItem('ranrca.net') || 'net2', overview: null, cases: {}, filters: {}};
 
+// Offline snapshot (tools/export_ui_snapshot.py): the API answers are embedded in the page as RANRCA_SNAPSHOT and
+// read from there instead of the server; live runs are off and only the example cases it holds can be opened.
+const SNAP = window.RANRCA_SNAPSHOT || null;
+function snapKey(path) {
+  const [p, qs] = path.split('?');
+  if (!qs) return p;
+  return p + '?' + [...new URLSearchParams(qs)].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => k + '=' + v).join('&');
+}
 async function api(path, opts) {
+  if (SNAP) {
+    const k = snapKey(path);
+    if (k in SNAP.data) return SNAP.data[k];
+    if (/^net\/[^/]+\/case\/[^/]+$/.test(k)) throw new Error('This case is not in the offline snapshot. Cases marked ● in the case list are; start the UI server (./start_ui.sh) to open every case.');
+    throw new Error('Not in the offline snapshot: ' + k);
+  }
   const r = await fetch('/api/' + path, opts);
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -31,6 +45,13 @@ function setNav(which) {
 
 // ------------------------------------------------------------------------------------------------ boot
 async function boot() {
+  if (SNAP) {
+    document.body.classList.add('snapshot');
+    const b = document.createElement('div');
+    b.className = 'snapbar';
+    b.innerHTML = `Offline snapshot taken ${esc(SNAP.taken)} · ${SNAP.n_cases} example cases (marked ●) · live runs off. For every case and live runs, start the server: <code>./start_ui.sh</code>`;
+    document.body.insertBefore(b, document.querySelector('main'));
+  }
   state.overview = await api('overview');
   const names = state.overview.nets.map((n) => n.name);
   if (!names.includes(state.net)) state.net = names[0];
@@ -154,7 +175,7 @@ function caseExplorer(C) {
       (r) => { location.hash = `#/case/${C.net}/${r.cid}`; });
     document.getElementById('caselist').innerHTML = `<table><thead><tr><th>case</th><th>onset</th><th>duration</th><th>sites</th><th>trigger</th><th>truth</th>
       ${modes.map((m) => `<th title="${MODE_NOTE[m]}">${m}</th>`).join('')}<th>${f.mode} top 3</th></tr></thead><tbody>
-      ${rows.map((c) => { const dur = (parseTs(c.t1) - parseTs(c.t0)) / 36e5; const mm = c.modes[f.mode] || {}; return `<tr class="click" data-cid="${c.cid}"><td><b>${c.cid}</b>
+      ${rows.map((c) => { const dur = (parseTs(c.t1) - parseTs(c.t0)) / 36e5; const mm = c.modes[f.mode] || {}; const off = SNAP && !SNAP.cases.includes(C.net + '/' + c.cid); return `<tr class="click${off ? ' off' : ''}" data-cid="${c.cid}" ${off ? 'title="not in this offline snapshot"' : ''}><td>${SNAP && !off ? '<span class="snapdot" title="in this offline snapshot">●</span> ' : ''}<b>${c.cid}</b>
         ${c.priority === 'low' ? `<span class="chip" title="${esc(c.priority_reason)}">low priority</span>` : ''}${mm.linked_to ? `<span class="chip" title="probably the same incident">↪ ${mm.linked_to}</span>` : ''}</td>
         <td>${c.t0.slice(5, 16)}</td><td class="num">${dur.toFixed(1)} h</td><td>${c.sites.slice(0, 4).join(' ')}${c.sites.length > 4 ? ' …' : ''}</td>
         <td class="small muted">${c.kinds.join(', ')}</td>
@@ -201,7 +222,7 @@ async function casePage(n, cid, tab = 'answer') {
           return `<tr><td><b>${m}</b></td><td>${rankBadge(rk < 99 ? rk : null, prim.length ? 'fault' : 'no truth')}</td>
           <td>${roots.slice(0, 3).map((i) => roleChip(i, D.names)).join('')}</td><td class="small muted">${esc(r.source)}</td></tr>`; }).join('')}
       </tbody></table>
-      <div class="mt small" id="runbar">Run the agent now on this case:
+      <div class="mt small" id="runbar" ${SNAP ? 'hidden' : ''}>Run the agent now on this case:
         ${['rules', 'tools', 'full', 'bare'].map((m) => `<button data-run="${m}" ${m === 'full' ? 'class="primary"' : ''}>${m}</button>`).join(' ')}
         <div class="muted">rules takes seconds; LLM modes take 2–6 min on the local GPU. A live run records the full message flow.</div></div>
       </div>

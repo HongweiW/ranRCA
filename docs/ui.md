@@ -16,6 +16,16 @@ Standard library only (`http.server`); no build step. The frontend is plain JS i
 | Component `#/component/<id>` | What the component does, inputs and outputs, the rules it follows, where it sits in the architecture, its constants and functions, and its source. The detector page adds the case timeline and the site map; the evaluation page the ablation and robustness charts. |
 | Knowledge `#/cards`, `#/card/<id>` | All incident cards: filter by family and role; each card rendered with its signature, causes, effects and look-alikes as links. |
 
+## Offline snapshot
+
+`PYTHONPATH=. .venv/bin/python tools/export_ui_snapshot.py [--all] [--nets net1,net2]` writes
+`docs/explainer/ui-snapshot.html`: the same app in one file, with the API answers embedded as `window.RANRCA_SNAPSHOT`
+(overview, cards, component sources, every case list and detector view, and per network a set of example cases with
+their KPI series: each truth type's first case, one ranked 2–3 and one missed, cases without truth, low-priority and
+linked cases, and the explainer's case net2/C010). It opens from disk with no server. Example cases are marked ● in
+the case list; other cases are dimmed and say so when opened; the live-run buttons are hidden. Re-run it after new
+runs or UI changes. Live runs in `eval/results/live/` are left out (they are local and may be older than the saved runs); `--live` adds them.
+
 ## Data it reads
 
 - `data/generated/<net>/`: the networks (any directory with a `manifest.json`).
